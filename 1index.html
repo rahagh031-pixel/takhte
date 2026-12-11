@@ -336,10 +336,12 @@
       <!-- کنترل‌های سریع معلم -->
       <div id="live-float-teacher-btns" class="hidden flex items-center gap-1">
         <button id="quick-mic-btn" class="px-2 py-1 rounded-xl bg-slate-700 hover:bg-slate-600 text-[10.5px] font-black transition active:scale-95">🎤 صدا: خاموش</button>
+        <button id="teacher-stu-audio-btn" class="hidden px-2 py-1 rounded-xl bg-amber-500 text-slate-950 text-[10.5px] font-black animate-pulse active:scale-95">🔊 پخش صدای دانش‌آموز</button>
         <button id="quick-open-panel" class="px-2 py-1 rounded-xl bg-sky-600 hover:bg-sky-500 text-[10.5px] font-black transition active:scale-95">👥 حاضران</button>
       </div>
       <!-- کنترل‌های سریع دانش‌آموز -->
       <div id="live-float-student-btns" class="hidden flex items-center gap-1">
+        <button id="stu-mic-btn" class="hidden px-2 py-1 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-[10.5px] font-black active:scale-95">🎤 میکروفون</button>
         <button id="stu-hand-btn" class="px-2 py-1 rounded-xl bg-amber-500 text-slate-950 text-[10.5px] font-black active:scale-95">✋ دست</button>
         <button id="stu-ok-btn" class="px-2 py-1 rounded-xl bg-emerald-600 text-white text-[10.5px] font-black active:scale-95" title="متوجه شدم">👍</button>
         <button id="stu-q-btn" class="px-2 py-1 rounded-xl bg-rose-600 text-white text-[10.5px] font-black active:scale-95" title="توضیح دوباره">❓</button>
@@ -349,6 +351,8 @@
 
     <!-- پخش‌کننده صدای زنده معلم برای دانش‌آموز -->
     <audio id="remote-teacher-audio" autoplay playsinline class="hidden"></audio>
+    <!-- پخش‌کننده‌های صدای زنده دانش‌آموزان برای معلم -->
+    <div id="remote-students-audio-container" class="hidden"></div>
 
     <!-- پرده نمایش قابل کشیدن -->
     <div id="stage-curtain" class="hidden absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-slate-900 via-indigo-950 to-slate-900 z-30 shadow-2xl border-b-4 border-amber-400 flex flex-col items-center justify-end pb-2">
@@ -512,6 +516,38 @@
               <span class="text-xl">📈</span>
               <span class="text-[10px] font-extrabold text-slate-800">نمودار تابع</span>
             </button>
+            <button data-tool-action="protractor" class="p-2.5 rounded-2xl bg-cyan-50 hover:bg-cyan-100 border border-cyan-200 flex flex-col items-center gap-1 active:scale-95">
+              <span class="text-xl">📐</span>
+              <span class="text-[10px] font-extrabold text-slate-800">نقاله شفاف</span>
+            </button>
+            <button data-tool-action="setsquare" class="p-2.5 rounded-2xl bg-teal-50 hover:bg-teal-100 border border-teal-200 flex flex-col items-center gap-1 active:scale-95">
+              <span class="text-xl">🔺</span>
+              <span class="text-[10px] font-extrabold text-slate-800">گونیا شفاف</span>
+            </button>
+            <button data-tool-action="compass" class="p-2.5 rounded-2xl bg-fuchsia-50 hover:bg-fuchsia-100 border border-fuchsia-200 flex flex-col items-center gap-1 active:scale-95">
+              <span class="text-xl">🧭</span>
+              <span class="text-[10px] font-extrabold text-slate-800">پرگار دایره‌کش</span>
+            </button>
+            <button data-tool-action="numberline" class="p-2.5 rounded-2xl bg-lime-50 hover:bg-lime-100 border border-lime-200 flex flex-col items-center gap-1 active:scale-95">
+              <span class="text-xl">🐸</span>
+              <span class="text-[10px] font-extrabold text-slate-800">محور اعداد</span>
+            </button>
+            <button data-tool-action="multitable" class="p-2.5 rounded-2xl bg-yellow-50 hover:bg-yellow-100 border border-yellow-200 flex flex-col items-center gap-1 active:scale-95">
+              <span class="text-xl">✖️</span>
+              <span class="text-[10px] font-extrabold text-slate-800">جدول ضرب</span>
+            </button>
+            <button data-tool-action="balance" class="p-2.5 rounded-2xl bg-purple-50 hover:bg-purple-100 border border-purple-200 flex flex-col items-center gap-1 active:scale-95">
+              <span class="text-xl">⚖️</span>
+              <span class="text-[10px] font-extrabold text-slate-800">ترازوی معادله</span>
+            </button>
+            <button data-tool-action="base10" class="p-2.5 rounded-2xl bg-sky-50 hover:bg-sky-100 border border-sky-200 flex flex-col items-center gap-1 active:scale-95">
+              <span class="text-xl">🧱</span>
+              <span class="text-[10px] font-extrabold text-slate-800">مکعب ده‌تایی</span>
+            </button>
+            <button data-tool-action="calculator" class="p-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 border border-slate-300 flex flex-col items-center gap-1 active:scale-95">
+              <span class="text-xl">🧮</span>
+              <span class="text-[10px] font-extrabold text-slate-800">ماشین‌حساب</span>
+            </button>
           </div>
         </div>
 
@@ -542,6 +578,14 @@
             <button data-tool-action="plant" class="p-2.5 rounded-2xl bg-green-50 hover:bg-green-100 border border-green-200 flex flex-col items-center gap-1 active:scale-95">
               <span class="text-xl">🌱</span>
               <span class="text-[10px] font-extrabold text-slate-800">رشد گیاه</span>
+            </button>
+            <button data-tool-action="solar" class="p-2.5 rounded-2xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 flex flex-col items-center gap-1 active:scale-95">
+              <span class="text-xl">🪐</span>
+              <span class="text-[10px] font-extrabold text-slate-800">منظومه شمسی</span>
+            </button>
+            <button data-tool-action="dice" class="p-2.5 rounded-2xl bg-pink-50 hover:bg-pink-100 border border-pink-200 flex flex-col items-center gap-1 active:scale-95">
+              <span class="text-xl">🎲</span>
+              <span class="text-[10px] font-extrabold text-slate-800">تاس و قرعه‌کشی</span>
             </button>
           </div>
         </div>
@@ -666,8 +710,13 @@
             <span id="stu-connected-code" dir="ltr" class="text-xs font-black bg-emerald-200 text-emerald-950 px-2 py-0.5 rounded-lg">----</span>
           </div>
           <div id="stu-perm-status" class="text-[11px] font-extrabold text-slate-700">🔒 حالت مشاهده فعال است (قلم توسط معلم قفل شده)</div>
+          <div id="stu-speak-perm-status" class="text-[11px] font-extrabold text-slate-600">🔇 میکروفون شما قفل است (در انتظار اجازه معلم)</div>
           <div id="stu-audio-status" class="text-[11px] font-bold text-sky-800">🔇 در انتظار روشن شدن میکروفون معلم...</div>
         </div>
+
+        <button id="modal-stu-mic-btn" class="hidden w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black shadow-md active:scale-95 transition">
+          🎤 روشن کردن میکروفون من (پاسخ به معلم)
+        </button>
 
         <div class="grid grid-cols-3 gap-2">
           <button id="modal-stu-hand" class="py-2.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 text-xs font-black">✋ دست بلند کردن</button>
@@ -795,6 +844,10 @@
         hostConn: null,
         studentName: '',
         canStudentDraw: false,
+        canStudentSpeak: false,
+        studentMicOn: false,
+        studentStream: null,
+        studentVoiceCall: null,
         handRaised: false
       };
 
@@ -2664,6 +2717,418 @@
           }
           drawFn('x2');
           content.querySelector('#fn-sel').onchange = e => drawFn(e.target.value);
+        } else if (type === 'protractor') {
+          // نقاله شفاف و چرخان (۰ تا ۱۸۰ درجه)
+          const { el, content } = createBoardObject({ width: 320, height: 220, title: '📐 نقاله شفاف (قابل چرخش)' });
+          el.classList.remove('bg-white');
+          el.style.backgroundColor = 'rgba(255,255,255,0.35)';
+          el.style.backdropFilter = 'blur(1px)';
+          let rotDeg = 0;
+          content.innerHTML = `
+            <div class="flex-1 flex items-center justify-center overflow-hidden p-1">
+              <svg id="prot-svg" viewBox="0 0 260 145" class="w-full h-full transition-transform duration-100"></svg>
+            </div>
+            <div class="bg-white/90 border-t border-slate-200 px-2 py-1 flex items-center gap-2 text-[10px]">
+              <span class="font-black text-slate-700">چرخش:</span>
+              <input id="prot-rot" type="range" min="-180" max="180" value="0" class="flex-1 accent-cyan-600" />
+              <span id="prot-deg-lbl" class="font-black text-cyan-800 w-9 text-center">۰°</span>
+            </div>
+          `;
+          const svg = content.querySelector('#prot-svg');
+          let marks = '';
+          for (let deg = 0; deg <= 180; deg += 5) {
+            const rad = (deg * Math.PI) / 180;
+            const isMajor = deg % 10 === 0;
+            const rOuter = 116;
+            const rInner = isMajor ? 102 : 109;
+            const x1 = 130 + rOuter * Math.cos(rad), y1 = 130 - rOuter * Math.sin(rad);
+            const x2 = 130 + rInner * Math.cos(rad), y2 = 130 - rInner * Math.sin(rad);
+            marks += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#0f172a" stroke-width="${isMajor ? 1.4 : 0.8}" />`;
+            if (deg % 20 === 0) {
+              const tx = 130 + 89 * Math.cos(rad), ty = 130 - 89 * Math.sin(rad) + 3;
+              marks += `<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="middle" font-size="7.5" font-weight="900" fill="#0369a1">${toFa(deg)}</text>`;
+            }
+          }
+          svg.innerHTML = `
+            <path d="M14,130 A116,116 0 0,1 246,130 Z" fill="rgba(186,230,253,0.45)" stroke="#0284c7" stroke-width="2" />
+            <path d="M56,130 A74,74 0 0,1 204,130 Z" fill="rgba(255,255,255,0.28)" stroke="#38bdf8" stroke-width="1" stroke-dasharray="3 2" />
+            <line x1="14" y1="130" x2="246" y2="130" stroke="#0f172a" stroke-width="1.8" />
+            <circle cx="130" cy="130" r="3.5" fill="#dc2626" />
+            ${marks}
+          `;
+          content.querySelector('#prot-rot').oninput = e => {
+            rotDeg = parseInt(e.target.value, 10);
+            svg.style.transform = `rotate(${rotDeg}deg)`;
+            content.querySelector('#prot-deg-lbl').textContent = toFa(rotDeg) + '°';
+          };
+        } else if (type === 'setsquare') {
+          // گونیا شفاف (۳۰-۶۰-۹۰ درجه) با قابلیت چرخش
+          const { el, content } = createBoardObject({ width: 280, height: 240, title: '🔺 گونیا شفاف (قائم‌الزاویه)' });
+          el.classList.remove('bg-white');
+          el.style.backgroundColor = 'rgba(255,255,255,0.32)';
+          content.innerHTML = `
+            <div class="flex-1 flex items-center justify-center overflow-hidden p-1">
+              <svg id="sq-svg" viewBox="0 0 220 180" class="w-full h-full transition-transform duration-100">
+                <polygon points="20,160 200,160 20,25" fill="rgba(153,246,228,0.48)" stroke="#0f766e" stroke-width="2.5" />
+                <polygon points="44,142 145,142 44,68" fill="rgba(255,255,255,0.35)" stroke="#0f766e" stroke-width="1.2" />
+                <rect x="20" y="146" width="14" height="14" fill="none" stroke="#dc2626" stroke-width="1.8" />
+                <text x="38" y="156" font-size="9" font-weight="900" fill="#dc2626">۹۰°</text>
+                <text x="168" y="154" font-size="9" font-weight="900" fill="#0f766e">۳۰°</text>
+                <text x="27" y="54" font-size="9" font-weight="900" fill="#0f766e">۶۰°</text>
+              </svg>
+            </div>
+            <div class="bg-white/90 border-t border-slate-200 px-2 py-1 flex items-center gap-2 text-[10px]">
+              <span class="font-black text-slate-700">چرخش:</span>
+              <input id="sq-rot" type="range" min="-180" max="180" value="0" class="flex-1 accent-teal-600" />
+              <span id="sq-deg-lbl" class="font-black text-teal-800 w-9 text-center">۰°</span>
+            </div>
+          `;
+          const svg = content.querySelector('#sq-svg');
+          content.querySelector('#sq-rot').oninput = e => {
+            const d = parseInt(e.target.value, 10);
+            svg.style.transform = `rotate(${d}deg)`;
+            content.querySelector('#sq-deg-lbl').textContent = toFa(d) + '°';
+          };
+        } else if (type === 'compass') {
+          // پرگار دایره‌کش تعاملی روی تخته
+          const { content } = createBoardObject({ width: 290, height: 310, title: '🧭 پرگار آموزشی (شعاع و دایره)' });
+          let rCm = 4;
+          content.innerHTML = `
+            <div class="bg-slate-50 border-b border-slate-200 px-2 py-1 flex items-center justify-between text-[10.5px]">
+              <span id="cmp-info" class="font-black text-fuchsia-900">شعاع: ۴ سانتی‌متر | قطر: ۸</span>
+              <button id="cmp-stamp" class="px-2 py-0.5 rounded-lg bg-fuchsia-600 text-white font-black active:scale-95">رسم روی تخته</button>
+            </div>
+            <svg id="cmp-svg" viewBox="0 0 220 200" class="w-full flex-1 bg-white"></svg>
+            <div class="bg-slate-50 border-t border-slate-200 px-2 py-1.5 flex items-center gap-2 text-[10px]">
+              <span class="font-black">تنظیم شعاع:</span>
+              <input id="cmp-sl" type="range" min="1" max="8" step="0.5" value="4" class="flex-1 accent-fuchsia-600" />
+            </div>
+          `;
+          const svg = content.querySelector('#cmp-svg');
+          function drawCompass() {
+            const pxR = rCm * 10.5;
+            content.querySelector('#cmp-info').textContent = `شعاع: ${toFa(rCm)} | قطر: ${toFa(rCm * 2)} | محیط ≈ ${toFa((2 * 3.14 * rCm).toFixed(1))}`;
+            svg.innerHTML = `
+              <circle cx="110" cy="105" r="${pxR}" fill="rgba(217,70,239,0.1)" stroke="#a21caf" stroke-width="2.2" />
+              <line x1="110" y1="105" x2="${110 + pxR}" y2="105" stroke="#dc2626" stroke-width="2" stroke-dasharray="3 2" />
+              <circle cx="110" cy="105" r="3.5" fill="#dc2626" />
+              <text x="${110 + pxR / 2}" y="99" text-anchor="middle" font-size="10" font-weight="900" fill="#dc2626">r = ${toFa(rCm)}</text>
+              <line x1="110" y1="25" x2="110" y2="105" stroke="#334155" stroke-width="3" stroke-linecap="round" />
+              <line x1="110" y1="25" x2="${110 + pxR}" y2="105" stroke="#475569" stroke-width="3" stroke-linecap="round" />
+              <circle cx="110" cy="25" r="6" fill="#0f172a" />
+            `;
+          }
+          drawCompass();
+          content.querySelector('#cmp-sl').oninput = e => { rCm = parseFloat(e.target.value); drawCompass(); };
+          content.querySelector('#cmp-stamp').onclick = () => {
+            saveUndoState();
+            const cx = canvas.width / 2, cy = canvas.height / 2, rr = rCm * 18;
+            ctx.save();
+            ctx.strokeStyle = penColor;
+            ctx.lineWidth = Math.max(2.5, penSize);
+            ctx.beginPath();
+            ctx.arc(cx, cy, rr, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.fillStyle = '#dc2626';
+            ctx.beginPath();
+            ctx.arc(cx, cy, 4, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+            if (liveState.active && liveState.role === 'teacher') sendBoardSnapshot();
+            showToast('دایره با پرگار روی تخته رسم شد 🧭');
+          };
+        } else if (type === 'numberline') {
+          // محور اعداد صحیح (-۱۰ تا +۱۰) با قورباغه جهنده
+          const { content } = createBoardObject({ width: 350, height: 220, title: '🐸 محور اعداد صحیح (جمع و تفریق)' });
+          let pos = 0;
+          let prevPos = 0;
+          content.innerHTML = `
+            <div class="bg-slate-50 border-b border-slate-200 px-2 py-1 flex items-center justify-between text-xs">
+              <span id="nl-lbl" class="font-black text-lime-900">مکان فعلی: ۰</span>
+              <button id="nl-zero" class="px-2 py-0.5 rounded-lg bg-slate-200 text-slate-800 text-[10px] font-black">بازگشت به ۰</button>
+            </div>
+            <svg id="nl-svg" viewBox="0 0 340 105" class="w-full flex-1 bg-white"></svg>
+            <div class="bg-slate-50 border-t border-slate-200 px-2 py-1.5 flex items-center justify-center gap-1.5 text-xs">
+              <button data-jump="-3" class="nl-jmp px-2 py-1 rounded-xl bg-rose-100 text-rose-800 font-black">۳−</button>
+              <button data-jump="-1" class="nl-jmp px-2.5 py-1 rounded-xl bg-rose-500 text-white font-black">۱−</button>
+              <button data-jump="1" class="nl-jmp px-2.5 py-1 rounded-xl bg-emerald-600 text-white font-black">۱+</button>
+              <button data-jump="3" class="nl-jmp px-2 py-1 rounded-xl bg-emerald-100 text-emerald-800 font-black">۳+</button>
+            </div>
+          `;
+          const svg = content.querySelector('#nl-svg');
+          function drawNL() {
+            const xOf = v => 170 + v * 15;
+            content.querySelector('#nl-lbl').textContent = `مکان فعلی: ${pos > 0 ? '+' : ''}${toFa(pos)}`;
+            let ticks = '';
+            for (let v = -10; v <= 10; v++) {
+              const x = xOf(v);
+              const isZ = v === 0;
+              ticks += `<line x1="${x}" y1="${isZ ? 56 : 62}" x2="${x}" y2="${isZ ? 78 : 74}" stroke="${isZ ? '#dc2626' : '#334155'}" stroke-width="${isZ ? 2.4 : 1.3}" />`;
+              ticks += `<text x="${x}" y="90" text-anchor="middle" font-size="8" font-weight="900" fill="${v < 0 ? '#be123c' : v > 0 ? '#047857' : '#0f172a'}" dir="ltr">${v}</text>`;
+            }
+            let arc = '';
+            if (prevPos !== pos) {
+              const x1 = xOf(prevPos), x2 = xOf(pos), xm = (x1 + x2) / 2;
+              arc = `<path d="M${x1},64 Q${xm},22 ${x2},64" fill="none" stroke="#f59e0b" stroke-width="2.2" stroke-dasharray="4 2" />`;
+            }
+            svg.innerHTML = `
+              <line x1="10" y1="68" x2="330" y2="68" stroke="#0f172a" stroke-width="2" />
+              ${ticks}
+              ${arc}
+              <circle cx="${xOf(pos)}" cy="68" r="5" fill="#16a34a" />
+              <text x="${xOf(pos)}" y="48" text-anchor="middle" font-size="18">🐸</text>
+            `;
+          }
+          drawNL();
+          content.querySelectorAll('.nl-jmp').forEach(b => {
+            b.onclick = () => {
+              prevPos = pos;
+              pos = Math.max(-10, Math.min(10, pos + parseInt(b.dataset.jump, 10)));
+              playTone(pos > prevPos ? 540 : 380, 0.06);
+              drawNL();
+            };
+          });
+          content.querySelector('#nl-zero').onclick = () => { prevPos = 0; pos = 0; drawNL(); };
+        } else if (type === 'multitable') {
+          // جدول ضرب تعاملی ۱ تا ۱۰
+          const boardRect = boardSurface.getBoundingClientRect();
+          const { content } = createBoardObject({
+            width: Math.min(350, boardRect.width - 14),
+            height: Math.min(370, boardRect.height - 44),
+            title: '✖️ جدول ضرب تعاملی (۱ تا ۱۰)'
+          });
+          let selR = 7, selC = 8;
+          content.innerHTML = `
+            <div id="mt-banner" class="bg-amber-100 border-b border-amber-300 px-3 py-1.5 text-center text-sm font-black text-amber-950">۷ × ۸ = ۵۶</div>
+            <div id="mt-grid" class="flex-1 p-1.5 grid grid-cols-11 gap-0.5 bg-white text-[10px]" dir="ltr"></div>
+          `;
+          const grid = content.querySelector('#mt-grid');
+          function renderMT() {
+            content.querySelector('#mt-banner').textContent = `${toFa(selR)} × ${toFa(selC)} = ${toFa(selR * selC)}`;
+            grid.innerHTML = '';
+            for (let r = 0; r <= 10; r++) {
+              for (let c = 0; c <= 10; c++) {
+                const cell = document.createElement('button');
+                if (r === 0 && c === 0) {
+                  cell.className = 'rounded bg-slate-800 text-white font-black flex items-center justify-center';
+                  cell.textContent = '×';
+                } else if (r === 0 || c === 0) {
+                  const val = r === 0 ? c : r;
+                  const hi = (r === 0 && c === selC) || (c === 0 && r === selR);
+                  cell.className = `rounded font-black flex items-center justify-center ${hi ? 'bg-amber-500 text-white' : 'bg-slate-200 text-slate-800'}`;
+                  cell.textContent = toFa(val);
+                } else {
+                  const isTarget = r === selR && c === selC;
+                  const isCross = (r === selR && c <= selC) || (c === selC && r <= selR);
+                  cell.className = `rounded font-extrabold flex items-center justify-center transition ${isTarget ? 'bg-blue-600 text-white scale-105 shadow' : isCross ? 'bg-blue-100 text-blue-900' : 'bg-slate-50 text-slate-700 hover:bg-amber-50'}`;
+                  cell.textContent = toFa(r * c);
+                  cell.onclick = () => { selR = r; selC = c; playTone(460, 0.05); renderMT(); };
+                }
+                grid.appendChild(cell);
+              }
+            }
+          }
+          renderMT();
+        } else if (type === 'balance') {
+          // ترازوی دوکفه آموزشی (وزن و معادله)
+          const { content } = createBoardObject({ width: 320, height: 290, title: '⚖️ ترازوی دوکفه (تساوی و معادله)' });
+          let leftW = 5, rightW = 5;
+          content.innerHTML = `
+            <div id="bal-status" class="bg-emerald-50 border-b border-emerald-200 px-2 py-1 text-center text-xs font-black text-emerald-900">⚖️ ترازو در تعادل است (۵ = ۵)</div>
+            <svg id="bal-svg" viewBox="0 0 260 155" class="w-full flex-1 bg-white"></svg>
+            <div class="bg-slate-50 border-t border-slate-200 p-1.5 grid grid-cols-2 gap-2 text-[10px]">
+              <div class="flex flex-col items-center gap-1 bg-blue-50 rounded-xl p-1">
+                <span class="font-black text-blue-900">کفه راست: <b id="bal-r-val">۵</b></span>
+                <div class="flex gap-1">
+                  <button data-side="r" data-dw="1" class="bal-btn px-1.5 py-0.5 rounded bg-blue-600 text-white font-black">+۱</button>
+                  <button data-side="r" data-dw="5" class="bal-btn px-1.5 py-0.5 rounded bg-blue-600 text-white font-black">+۵</button>
+                  <button data-side="r" data-dw="-1" class="bal-btn px-1.5 py-0.5 rounded bg-slate-200 text-slate-800 font-black">−۱</button>
+                </div>
+              </div>
+              <div class="flex flex-col items-center gap-1 bg-rose-50 rounded-xl p-1">
+                <span class="font-black text-rose-900">کفه چپ: <b id="bal-l-val">۵</b></span>
+                <div class="flex gap-1">
+                  <button data-side="l" data-dw="1" class="bal-btn px-1.5 py-0.5 rounded bg-rose-600 text-white font-black">+۱</button>
+                  <button data-side="l" data-dw="5" class="bal-btn px-1.5 py-0.5 rounded bg-rose-600 text-white font-black">+۵</button>
+                  <button data-side="l" data-dw="-1" class="bal-btn px-1.5 py-0.5 rounded bg-slate-200 text-slate-800 font-black">−۱</button>
+                </div>
+              </div>
+            </div>
+          `;
+          const svg = content.querySelector('#bal-svg');
+          function renderBal() {
+            const diff = rightW - leftW;
+            const tilt = Math.max(-18, Math.min(18, diff * 2.2));
+            content.querySelector('#bal-l-val').textContent = toFa(leftW);
+            content.querySelector('#bal-r-val').textContent = toFa(rightW);
+            const st = content.querySelector('#bal-status');
+            if (diff === 0) {
+              st.className = 'bg-emerald-50 border-b border-emerald-200 px-2 py-1 text-center text-xs font-black text-emerald-900';
+              st.textContent = `⚖️ ترازو در تعادل است (${toFa(rightW)} = ${toFa(leftW)})`;
+            } else {
+              st.className = 'bg-amber-50 border-b border-amber-200 px-2 py-1 text-center text-xs font-black text-amber-900';
+              st.textContent = diff > 0 ? `کفه راست سنگین‌تر است (${toFa(rightW)} > ${toFa(leftW)})` : `کفه چپ سنگین‌تر است (${toFa(leftW)} > ${toFa(rightW)})`;
+            }
+            svg.innerHTML = `
+              <polygon points="118,145 142,145 130,62" fill="#475569" />
+              <g transform="rotate(${tilt}, 130, 62)">
+                <line x1="45" y1="62" x2="215" y2="62" stroke="#0f172a" stroke-width="5" stroke-linecap="round" />
+                <line x1="55" y1="62" x2="40" y2="108" stroke="#94a3b8" stroke-width="1.5" />
+                <line x1="55" y1="62" x2="70" y2="108" stroke="#94a3b8" stroke-width="1.5" />
+                <path d="M32,108 Q55,122 78,108 Z" fill="#e11d48" />
+                <text x="55" y="102" text-anchor="middle" font-size="13" font-weight="900" fill="#be123c">${toFa(leftW)}</text>
+                <line x1="205" y1="62" x2="190" y2="108" stroke="#94a3b8" stroke-width="1.5" />
+                <line x1="205" y1="62" x2="220" y2="108" stroke="#94a3b8" stroke-width="1.5" />
+                <path d="M182,108 Q205,122 228,108 Z" fill="#2563eb" />
+                <text x="205" y="102" text-anchor="middle" font-size="13" font-weight="900" fill="#1d4ed8">${toFa(rightW)}</text>
+              </g>
+              <circle cx="130" cy="62" r="5" fill="#f59e0b" />
+            `;
+          }
+          renderBal();
+          content.querySelectorAll('.bal-btn').forEach(b => {
+            b.onclick = () => {
+              const dw = parseInt(b.dataset.dw, 10);
+              if (b.dataset.side === 'r') rightW = Math.max(0, Math.min(50, rightW + dw));
+              else leftW = Math.max(0, Math.min(50, leftW + dw));
+              renderBal();
+            };
+          });
+        } else if (type === 'base10') {
+          // مکعب‌های ارزش مکانی (صدتایی، ده‌تایی، یکی)
+          const { content } = createBoardObject({ width: 320, height: 280, title: '🧱 مکعب‌های ارزش مکانی (صدتایی و ده‌تایی)' });
+          let h = 1, t = 3, o = 4;
+          content.innerHTML = `
+            <div id="b10-total" class="bg-sky-50 border-b border-sky-200 px-2 py-1 text-center text-sm font-black text-sky-950">عدد ساخته‌شده: ۱۳۴</div>
+            <div id="b10-stage" class="flex-1 p-2 overflow-y-auto flex items-center justify-around gap-2 bg-white"></div>
+            <div class="bg-slate-50 border-t border-slate-200 p-1.5 grid grid-cols-3 gap-1 text-[10px]">
+              <button data-b10="h" class="py-1 rounded-xl bg-indigo-600 text-white font-black">+ ۱۰۰ تایی</button>
+              <button data-b10="t" class="py-1 rounded-xl bg-emerald-600 text-white font-black">+ ۱۰ تایی</button>
+              <button data-b10="o" class="py-1 rounded-xl bg-amber-500 text-white font-black">+ ۱ تایی</button>
+            </div>
+          `;
+          function drawB10() {
+            content.querySelector('#b10-total').textContent = `عدد ساخته‌شده: ${toFa(h * 100 + t * 10 + o)} (${toFa(h)} صدتایی + ${toFa(t)} ده‌تایی + ${toFa(o)} یکی)`;
+            const st = content.querySelector('#b10-stage');
+            const hHtml = Array.from({ length: h }, () => `<div class="w-11 h-11 rounded bg-indigo-500 border border-indigo-700 grid grid-cols-5 grid-rows-5 p-0.5 gap-[1px]"><div class="col-span-5 row-span-5 text-[9px] text-white font-black flex items-center justify-center">۱۰۰</div></div>`).join('');
+            const tHtml = Array.from({ length: t }, () => `<div class="w-3 h-14 rounded-xs bg-emerald-500 border border-emerald-700"></div>`).join('');
+            const oHtml = Array.from({ length: o }, () => `<div class="w-3.5 h-3.5 rounded-xs bg-amber-400 border border-amber-700"></div>`).join('');
+            st.innerHTML = `
+              <div class="flex flex-wrap gap-1 justify-center max-w-[38%]">${hHtml || '<span class="text-[9px] text-slate-400">۰</span>'}</div>
+              <div class="flex flex-wrap gap-1 justify-center max-w-[30%]">${tHtml || '<span class="text-[9px] text-slate-400">۰</span>'}</div>
+              <div class="flex flex-wrap gap-1 justify-center max-w-[28%]">${oHtml || '<span class="text-[9px] text-slate-400">۰</span>'}</div>
+            `;
+          }
+          drawB10();
+          content.querySelectorAll('[data-b10]').forEach(b => {
+            b.onclick = () => {
+              const k = b.dataset.b10;
+              if (k === 'h') h = (h + 1) % 6;
+              if (k === 't') t = (t + 1) % 10;
+              if (k === 'o') o = (o + 1) % 10;
+              drawB10();
+            };
+          });
+        } else if (type === 'calculator') {
+          // ماشین‌حساب کلاسی سریع
+          const { content } = createBoardObject({ width: 230, height: 290, title: '🧮 ماشین‌حساب کلاسی' });
+          let expr = '';
+          content.innerHTML = `
+            <div id="calc-scr" dir="ltr" class="bg-slate-900 text-emerald-300 font-black text-xl px-3 py-2 text-right truncate">0</div>
+            <div class="flex-1 p-1.5 grid grid-cols-4 gap-1 bg-slate-100" dir="ltr">
+              ${['C','(',')','÷','7','8','9','×','4','5','6','−','1','2','3','+','0','.','⌫','='].map(k => `
+                <button data-ck="${k}" class="rounded-xl font-black text-sm active:scale-95 ${k === '=' ? 'bg-emerald-600 text-white' : ['C','⌫'].includes(k) ? 'bg-rose-100 text-rose-800' : ['÷','×','−','+'].includes(k) ? 'bg-sky-100 text-sky-900' : 'bg-white text-slate-800 border border-slate-200'}">${k}</button>
+              `).join('')}
+            </div>
+          `;
+          const scr = content.querySelector('#calc-scr');
+          content.querySelectorAll('[data-ck]').forEach(b => {
+            b.onclick = () => {
+              const k = b.dataset.ck;
+              if (k === 'C') expr = '';
+              else if (k === '⌫') expr = expr.slice(0, -1);
+              else if (k === '=') {
+                try {
+                  const safe = expr.replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-');
+                  if (/^[0-9+\-*/.() ]+$/.test(safe)) {
+                    const res = Function('"use strict";return (' + safe + ')')();
+                    expr = Number.isFinite(res) ? String(Number(res.toFixed(6))) : 'خطا';
+                  }
+                } catch (e) { expr = 'خطا'; }
+              } else {
+                if (expr === 'خطا') expr = '';
+                expr += k;
+              }
+              scr.textContent = expr || '0';
+            };
+          });
+        } else if (type === 'solar') {
+          // منظومه شمسی تعاملی
+          const { content } = createBoardObject({ width: 320, height: 270, title: '🪐 منظومه شمسی تعاملی' });
+          const planets = [
+            ['عطارد', 'نزدیک‌ترین سیاره به خورشید، بدون قمر', '#94a3b8', 32, 4],
+            ['زهره', 'داغ‌ترین سیاره با جو غلیظ کربن‌دی‌اکسید', '#fbbf24', 44, 6],
+            ['زمین', 'تنها سیاره دارای حیات و آب مایع (۱ قمر)', '#38bdf8', 58, 7],
+            ['مریخ', 'سیاره سرخ با قله آتشفشانی المپوس', '#f87171', 72, 6],
+            ['مشتری', 'بزرگ‌ترین سیاره منظومه شمسی (غول گازی)', '#fdba74', 88, 10],
+            ['زحل', 'دارای حلقه‌های یخی و سنگی باشکوه', '#fde047', 105, 8]
+          ];
+          content.innerHTML = `
+            <div id="sol-info" class="bg-slate-900 text-amber-300 px-2.5 py-1.5 text-[10.5px] font-extrabold text-center border-b border-slate-700">روی هر سیاره بزنید تا اطلاعاتش نمایش داده شود 🪐</div>
+            <svg id="sol-svg" viewBox="0 0 240 190" class="w-full flex-1 bg-slate-950"></svg>
+          `;
+          const svg = content.querySelector('#sol-svg');
+          let sHtml = `<circle cx="24" cy="95" r="22" fill="#f59e0b" />`;
+          planets.forEach(([name, desc, col, dist, rad], i) => {
+            const cx = 24 + dist * 1.9;
+            sHtml += `<circle cx="24" cy="95" r="${dist * 1.9}" fill="none" stroke="rgba(148,163,184,0.22)" stroke-dasharray="2 2" />`;
+            sHtml += `<circle data-pidx="${i}" cx="${cx}" cy="95" r="${rad}" fill="${col}" class="cursor-pointer" />`;
+            sHtml += `<text x="${cx}" y="${95 + rad + 11}" text-anchor="middle" font-size="7.5" font-weight="900" fill="#e2e8f0">${name}</text>`;
+          });
+          svg.innerHTML = sHtml;
+          svg.querySelectorAll('[data-pidx]').forEach(el => {
+            el.onclick = () => {
+              const p = planets[parseInt(el.dataset.pidx, 10)];
+              content.querySelector('#sol-info').textContent = `🪐 ${p[0]}: ${p[1]}`;
+            };
+          });
+        } else if (type === 'dice') {
+          // تاس آموزشی و قرعه‌کشی دانش‌آموزان
+          const { content } = createBoardObject({ width: 270, height: 230, title: '🎲 تاس و قرعه‌کشی کلاسی' });
+          const faces = ['⚀','⚁','⚂','⚃','⚄','⚅'];
+          content.innerHTML = `
+            <div class="flex-1 p-3 flex flex-col items-center justify-center gap-2 bg-gradient-to-b from-pink-50 to-white">
+              <div class="flex items-center gap-4 text-5xl">
+                <span id="d1">⚂</span>
+                <span id="d2">⚄</span>
+              </div>
+              <div id="dice-res" class="text-xs font-black text-pink-900">مجموع: ۸</div>
+              <div class="flex gap-1.5 mt-1">
+                <button id="roll-dice-btn" class="px-3 py-1.5 rounded-xl bg-pink-600 text-white text-xs font-black active:scale-95">🎲 انداختن تاس</button>
+                <button id="pick-stu-btn" class="px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-black active:scale-95">🎯 قرعه‌کشی</button>
+              </div>
+            </div>
+          `;
+          content.querySelector('#roll-dice-btn').onclick = () => {
+            playTone(520, 0.08, 'triangle');
+            const v1 = Math.floor(Math.random() * 6) + 1;
+            const v2 = Math.floor(Math.random() * 6) + 1;
+            content.querySelector('#d1').textContent = faces[v1 - 1];
+            content.querySelector('#d2').textContent = faces[v2 - 1];
+            content.querySelector('#dice-res').textContent = `تاس اول: ${toFa(v1)} | تاس دوم: ${toFa(v2)} | مجموع: ${toFa(v1 + v2)}`;
+          };
+          content.querySelector('#pick-stu-btn').onclick = () => {
+            const names = Array.from(liveState.students.values()).map(s => s.name);
+            if (names.length > 0) {
+              const winner = names[Math.floor(Math.random() * names.length)];
+              playTone(740, 0.14);
+              content.querySelector('#dice-res').textContent = `🎉 نوبت پاسخ: ${winner}`;
+            } else {
+              const randNum = Math.floor(Math.random() * 30) + 1;
+              playTone(740, 0.14);
+              content.querySelector('#dice-res').textContent = `🎯 شماره تصادفی دانش‌آموز: ${toFa(randNum)}`;
+            }
+          };
         }
       }
 
@@ -2769,11 +3234,35 @@
           badge.classList.remove('hidden');
           badge.textContent = '✓';
           btnLabel.textContent = 'متصل';
-          floatInfo.textContent = liveState.canStudentDraw ? '✏️ اجازه نوشتن دارید' : '👀 حالت مشاهده';
+          floatInfo.textContent = liveState.canStudentDraw ? '✏️ اجازه نوشتن دارید' : (liveState.canStudentSpeak ? '🎤 اجازه صحبت دارید' : '👀 حالت مشاهده');
           document.getElementById('stu-connected-code').textContent = 'کد ' + liveState.roomCode;
           document.getElementById('stu-perm-status').textContent = liveState.canStudentDraw
             ? '✏️ معلم به شما اجازه نوشتن روی تخته داد!'
             : '🔒 حالت مشاهده فعال است (قلم توسط معلم قفل شده)';
+          document.getElementById('stu-speak-perm-status').textContent = liveState.canStudentSpeak
+            ? (liveState.studentMicOn ? '🎙️ میکروفون شما روشن است (معلم صدای شما را می‌شنود)' : '🎤 معلم اجازه صحبت داد! برای پاسخ میکروفون را روشن کنید')
+            : '🔇 میکروفون شما قفل است (در انتظار اجازه معلم)';
+
+          const stuMicBtn = document.getElementById('stu-mic-btn');
+          const modalStuMicBtn = document.getElementById('modal-stu-mic-btn');
+          if (liveState.canStudentSpeak) {
+            stuMicBtn.classList.remove('hidden');
+            modalStuMicBtn.classList.remove('hidden');
+            if (liveState.studentMicOn) {
+              stuMicBtn.textContent = '🎙️ در حال صحبت (قطع)';
+              stuMicBtn.className = 'px-2 py-1 rounded-xl bg-rose-600 text-white text-[10.5px] font-black active:scale-95';
+              modalStuMicBtn.textContent = '🔇 خاموش کردن میکروفون من';
+              modalStuMicBtn.className = 'w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-black shadow-md active:scale-95 transition';
+            } else {
+              stuMicBtn.textContent = '🎤 روشن کردن صدا';
+              stuMicBtn.className = 'px-2 py-1 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-[10.5px] font-black active:scale-95';
+              modalStuMicBtn.textContent = '🎤 روشن کردن میکروفون من (پاسخ به معلم)';
+              modalStuMicBtn.className = 'w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black shadow-md active:scale-95 transition';
+            }
+          } else {
+            stuMicBtn.classList.add('hidden');
+            modalStuMicBtn.classList.add('hidden');
+          }
         }
       }
 
@@ -2786,16 +3275,19 @@
         container.innerHTML = '';
         liveState.students.forEach(stu => {
           const row = document.createElement('div');
-          row.className = `flex items-center justify-between gap-2 p-2 rounded-xl border ${stu.handRaised ? 'bg-amber-50 border-amber-400' : 'bg-white border-slate-200'}`;
+          row.className = `flex items-center justify-between gap-2 p-2 rounded-xl border ${stu.isSpeaking ? 'bg-emerald-50 border-emerald-400' : stu.handRaised ? 'bg-amber-50 border-amber-400' : 'bg-white border-slate-200'}`;
           row.innerHTML = `
             <div class="flex items-center gap-1.5 min-w-0">
-              <span class="text-sm">${stu.handRaised ? '✋' : '🧑‍🎓'}</span>
+              <span class="text-sm">${stu.isSpeaking ? '🎙️' : stu.handRaised ? '✋' : '🧑‍🎓'}</span>
               <div class="truncate">
                 <div class="text-xs font-black text-slate-800 truncate">${stu.name} ${stu.feedback || ''}</div>
-                <div class="text-[9.5px] font-bold text-slate-400">ورود: ${stu.joinedAt}</div>
+                <div class="text-[9.5px] font-bold text-slate-400">ورود: ${stu.joinedAt} ${stu.isSpeaking ? '• 🔊 در حال صحبت' : ''}</div>
               </div>
             </div>
             <div class="flex items-center gap-1 flex-shrink-0">
+              <button class="stu-speak-toggle px-2 py-1 rounded-lg text-[10px] font-black ${stu.canSpeak ? 'bg-sky-600 text-white' : 'bg-slate-100 text-slate-700'}">
+                ${stu.canSpeak ? '🎙️ صدا باز' : '🎤 اجازه صحبت'}
+              </button>
               <button class="stu-draw-toggle px-2 py-1 rounded-lg text-[10px] font-black ${stu.canDraw ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-700'}">
                 ${stu.canDraw ? '✏️ مجاز' : '🔒 قفل قلم'}
               </button>
@@ -2804,9 +3296,28 @@
           row.querySelector('.stu-draw-toggle').addEventListener('click', () => {
             stu.canDraw = !stu.canDraw;
             if (stu.conn && stu.conn.open) {
-              try { stu.conn.send({ type: 'perm', canDraw: stu.canDraw }); } catch (e) {}
+              try { stu.conn.send({ type: 'perm', canDraw: stu.canDraw, canSpeak: stu.canSpeak }); } catch (e) {}
             }
             showToast(stu.canDraw ? `اجازه نوشتن به ${stu.name} داده شد ✏️` : `قلم ${stu.name} قفل شد 🔒`);
+            renderStudentsList();
+          });
+          row.querySelector('.stu-speak-toggle').addEventListener('click', () => {
+            stu.canSpeak = !stu.canSpeak;
+            if (!stu.canSpeak) {
+              if (stu.incomingCall) {
+                try { stu.incomingCall.close(); } catch (e) {}
+                stu.incomingCall = null;
+              }
+              if (stu.audioEl) {
+                stu.audioEl.remove();
+                stu.audioEl = null;
+              }
+              stu.isSpeaking = false;
+            }
+            if (stu.conn && stu.conn.open) {
+              try { stu.conn.send({ type: 'perm', canDraw: stu.canDraw, canSpeak: stu.canSpeak }); } catch (e) {}
+            }
+            showToast(stu.canSpeak ? `اجازه صحبت به ${stu.name} داده شد 🎤` : `میکروفون ${stu.name} بسته شد 🔇`);
             renderStudentsList();
           });
           container.appendChild(row);
@@ -2852,9 +3363,13 @@
                 name: 'دانش‌آموز',
                 joinedAt,
                 canDraw: false,
+                canSpeak: false,
+                isSpeaking: false,
                 handRaised: false,
                 feedback: '',
-                mediaCall: null
+                mediaCall: null,
+                incomingCall: null,
+                audioEl: null
               };
               liveState.students.set(conn.peer, stuObj);
               sendBoardSnapshot(conn);
@@ -2885,6 +3400,14 @@
                 stu.feedback = msg.icon || '';
                 showToast(`${stu.name}: ${msg.icon === '👍' ? 'متوجه شدم 👍' : 'نیاز به توضیح دوباره ❓'}`);
                 renderStudentsList();
+              } else if (msg.type === 'student-mic-status') {
+                stu.isSpeaking = !!msg.on;
+                if (!stu.isSpeaking && stu.audioEl) {
+                  stu.audioEl.remove();
+                  stu.audioEl = null;
+                }
+                showToast(stu.isSpeaking ? `🎙️ ${stu.name} میکروفون خود را روشن کرد` : `🔇 ${stu.name} میکروفون را خاموش کرد`);
+                renderStudentsList();
               } else if (msg.type === 'draw' && stu.canDraw) {
                 drawNormalizedSegment(msg);
                 broadcastLiveMessage(msg, conn.peer);
@@ -2894,10 +3417,47 @@
             conn.on('close', () => {
               const left = liveState.students.get(conn.peer);
               if (left) {
+                if (left.incomingCall) { try { left.incomingCall.close(); } catch (e) {} }
+                if (left.audioEl) left.audioEl.remove();
                 showToast(`${left.name} از کلاس خارج شد`);
                 liveState.students.delete(conn.peer);
                 updateLiveUI();
               }
+            });
+          });
+
+          // دریافت صدای زنده دانش‌آموز زمانی که معلم به او اجازه صحبت داده است
+          peer.on('call', call => {
+            const stu = liveState.students.get(call.peer);
+            if (!stu || !stu.canSpeak) {
+              try { call.close(); } catch (e) {}
+              return;
+            }
+            call.answer();
+            stu.incomingCall = call;
+            call.on('stream', remoteStream => {
+              const audioContainer = document.getElementById('remote-students-audio-container');
+              if (stu.audioEl) stu.audioEl.remove();
+              const audioEl = document.createElement('audio');
+              audioEl.autoplay = true;
+              audioEl.playsInline = true;
+              audioEl.srcObject = remoteStream;
+              audioContainer.appendChild(audioEl);
+              stu.audioEl = audioEl;
+              stu.isSpeaking = true;
+              renderStudentsList();
+              const playP = audioEl.play();
+              if (playP !== undefined) {
+                playP.catch(() => {
+                  document.getElementById('teacher-stu-audio-btn').classList.remove('hidden');
+                  showToast('برای شنیدن صدای دانش‌آموز روی 🔊 پخش صدای دانش‌آموز بزنید');
+                });
+              }
+            });
+            call.on('close', () => {
+              if (stu.audioEl) { stu.audioEl.remove(); stu.audioEl = null; }
+              stu.isSpeaking = false;
+              renderStudentsList();
             });
           });
 
@@ -3010,14 +3570,25 @@
               } else if (msg.type === 'laser') {
                 showLaserAt(msg.nx || 0, msg.ny || 0, !!msg.active);
               } else if (msg.type === 'perm') {
-                liveState.canStudentDraw = !!msg.canDraw;
+                const prevDraw = liveState.canStudentDraw;
+                const prevSpeak = liveState.canStudentSpeak;
+                if (msg.canDraw !== undefined) liveState.canStudentDraw = !!msg.canDraw;
+                if (msg.canSpeak !== undefined) liveState.canStudentSpeak = !!msg.canSpeak;
+                if (!liveState.canStudentSpeak && liveState.studentMicOn) {
+                  stopStudentMic(false);
+                }
                 updateLiveUI();
-                playTone(liveState.canStudentDraw ? 780 : 400, 0.1);
-                showToast(liveState.canStudentDraw ? 'معلم به شما اجازه نوشتن داد ✏️' : 'قلم شما قفل شد 🔒');
+                if (liveState.canStudentSpeak !== prevSpeak) {
+                  playTone(liveState.canStudentSpeak ? 820 : 380, 0.12);
+                  showToast(liveState.canStudentSpeak ? 'معلم اجازه صحبت داد 🎤 روی دکمه میکروفون بزنید' : 'اجازه صحبت توسط معلم بسته شد 🔇');
+                } else if (liveState.canStudentDraw !== prevDraw) {
+                  playTone(liveState.canStudentDraw ? 780 : 400, 0.1);
+                  showToast(liveState.canStudentDraw ? 'معلم به شما اجازه نوشتن داد ✏️' : 'قلم شما قفل شد 🔒');
+                }
               } else if (msg.type === 'mic-status') {
                 document.getElementById('stu-audio-status').textContent = msg.on
-                  ? '🎙️ میکروفون معلم روشن است (در حال پخش صدا)'
-                  : '🔇 میکروفون معلم فعلاً خاموش است';
+                  ? '🔊 میکروفون معلم روشن است (در حال پخش زنده)'
+                  : '🔇 میکروفون معلم خاموش است';
               } else if (msg.type === 'sync-snapshot') {
                 if (msg.bgTheme) applyBackgroundTheme(msg.bgTheme, true);
                 if (msg.imgData) {
@@ -3032,16 +3603,17 @@
             });
 
             conn.on('close', () => {
-              showToast('کلاس توسط معلم پایان یافت');
+              showToast('ارتباط با کلاس معلم قطع شد');
               cleanupLiveSession();
             });
           });
 
+          // دریافت صدای زنده معلم
           peer.on('call', call => {
             call.answer();
             call.on('stream', remoteStream => {
               remoteAudioEl.srcObject = remoteStream;
-              document.getElementById('stu-audio-status').textContent = '🔊 صدای زنده معلم متصل شد!';
+              document.getElementById('stu-audio-status').textContent = '🔊 صدای زنده معلم در حال پخش است';
               const playPromise = remoteAudioEl.play();
               if (playPromise !== undefined) {
                 playPromise.catch(() => {
@@ -3052,11 +3624,59 @@
             });
           });
 
-          peer.on('error', () => {
-            showToast('کلاس با این کد پیدا نشد یا اینترنت قطع است');
+          peer.on('error', err => {
+            showToast('خطا در اتصال به کلاس: کد کلاس را بررسی کنید (' + (err.type || 'خطا') + ')');
           });
         } catch (err) {
-          showToast('خطا در پیوستن به کلاس');
+          showToast('امکان اتصال به کلاس آنلاین وجود ندارد');
+        }
+      }
+
+      function stopStudentMic(notifyTeacher = true) {
+        if (liveState.studentStream) {
+          liveState.studentStream.getTracks().forEach(t => t.stop());
+          liveState.studentStream = null;
+        }
+        if (liveState.studentVoiceCall) {
+          try { liveState.studentVoiceCall.close(); } catch (e) {}
+          liveState.studentVoiceCall = null;
+        }
+        liveState.studentMicOn = false;
+        if (notifyTeacher) {
+          broadcastLiveMessage({ type: 'student-mic-status', on: false });
+        }
+        updateLiveUI();
+      }
+
+      async function toggleStudentMic() {
+        if (!liveState.active || liveState.role !== 'student') return;
+        if (!liveState.canStudentSpeak) {
+          showToast('ابتدا دکمه ✋ دست را بزنید تا معلم اجازه صحبت بدهد');
+          return;
+        }
+        if (liveState.studentMicOn) {
+          stopStudentMic(true);
+          showToast('میکروفون شما خاموش شد 🔇');
+          return;
+        }
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          showToast('مرورگر از میکروفون پشتیبانی نمی‌کند؛ با کروم و لینک امن باز کنید 🎤');
+          return;
+        }
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({
+            audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+            video: false
+          });
+          liveState.studentStream = stream;
+          liveState.studentMicOn = true;
+          liveState.studentVoiceCall = liveState.peer.call(ROOM_PREFIX + liveState.roomCode, stream);
+          broadcastLiveMessage({ type: 'student-mic-status', on: true });
+          playTone(720, 0.1);
+          showToast('میکروفون شما روشن شد؛ می‌توانید صحبت کنید 🎙️');
+          updateLiveUI();
+        } catch (err) {
+          showToast('مجوز میکروفون در گوشی شما تایید نشد 🎤');
         }
       }
 
@@ -3065,6 +3685,9 @@
           liveState.localStream.getTracks().forEach(t => t.stop());
           liveState.localStream = null;
         }
+        stopStudentMic(false);
+        const stuAudioContainer = document.getElementById('remote-students-audio-container');
+        if (stuAudioContainer) stuAudioContainer.innerHTML = '';
         if (liveState.peer) {
           try { liveState.peer.destroy(); } catch (e) {}
           liveState.peer = null;
@@ -3075,8 +3698,10 @@
         liveState.role = null;
         liveState.micOn = false;
         liveState.canStudentDraw = false;
+        liveState.canStudentSpeak = false;
         remoteAudioEl.srcObject = null;
         document.getElementById('stu-audio-btn').classList.add('hidden');
+        document.getElementById('teacher-stu-audio-btn').classList.add('hidden');
         updateLiveUI();
       }
 
@@ -3159,6 +3784,16 @@
 
       document.getElementById('stu-hand-btn').addEventListener('click', toggleStudentHand);
       document.getElementById('modal-stu-hand').addEventListener('click', toggleStudentHand);
+      document.getElementById('stu-mic-btn').addEventListener('click', toggleStudentMic);
+      document.getElementById('modal-stu-mic-btn').addEventListener('click', toggleStudentMic);
+      document.getElementById('teacher-stu-audio-btn').addEventListener('click', () => {
+        document.querySelectorAll('#remote-students-audio-container audio').forEach(a => {
+          a.muted = false;
+          a.play().catch(() => {});
+        });
+        document.getElementById('teacher-stu-audio-btn').classList.add('hidden');
+        showToast('پخش صدای دانش‌آموز فعال شد 🔊');
+      });
       document.getElementById('stu-ok-btn').addEventListener('click', () => sendStudentFeedback('👍'));
       document.getElementById('modal-stu-ok').addEventListener('click', () => sendStudentFeedback('👍'));
       document.getElementById('stu-q-btn').addEventListener('click', () => sendStudentFeedback('❓'));
