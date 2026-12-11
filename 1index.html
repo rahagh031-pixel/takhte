@@ -349,10 +349,10 @@
       </div>
     </div>
 
-    <!-- پخش‌کننده صدای زنده معلم برای دانش‌آموز -->
-    <audio id="remote-teacher-audio" autoplay playsinline class="hidden"></audio>
+    <!-- پخش‌کننده صدای زنده معلم برای دانش‌آموز (بدون display:none برای جلوگیری از توقف صدا در کروم موبایل) -->
+    <audio id="remote-teacher-audio" autoplay playsinline style="position:fixed;left:-9999px;width:1px;height:1px;opacity:0;pointer-events:none;"></audio>
     <!-- پخش‌کننده‌های صدای زنده دانش‌آموزان برای معلم -->
-    <div id="remote-students-audio-container" class="hidden"></div>
+    <div id="remote-students-audio-container" style="position:fixed;left:-9999px;width:1px;height:1px;opacity:0;pointer-events:none;"></div>
 
     <!-- پرده نمایش قابل کشیدن -->
     <div id="stage-curtain" class="hidden absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-slate-900 via-indigo-950 to-slate-900 z-30 shadow-2xl border-b-4 border-amber-400 flex flex-col items-center justify-end pb-2">
@@ -847,2332 +847,146 @@
         canStudentSpeak: false,
         studentMicOn: false,
         studentStream: null,
-        studentVoiceCall: null,
+        activeCall: null,
         handRaised: false
       };
-
-      const laserDotEl = document.getElementById('live-laser-dot');
-      let laserHideTimer = null;
-      function showLaserAt(nx, ny, active) {
-        if (!active) {
-          laserDotEl.classList.add('hidden');
-          return;
-        }
-        laserDotEl.style.left = (nx * 100) + '%';
-        laserDotEl.style.top = (ny * 100) + '%';
-        laserDotEl.classList.remove('hidden');
-        clearTimeout(laserHideTimer);
-        laserHideTimer = setTimeout(() => laserDotEl.classList.add('hidden'), 1800);
-      }
-
-      function saveUndoState() {
-        if (canvas.width === 0 || canvas.height === 0) return;
-        undoStack.push(canvas.toDataURL());
-        if (undoStack.length > 25) undoStack.shift();
-        redoStack = [];
-      }
-
-      // ترسیم یک خط دریافتی از شبکه با مقیاس‌دهی خودکار به اندازه صفحه
-      function drawNormalizedSegment(seg) {
-        const w = canvas.width;
-        const h = canvas.height;
-        if (!w || !h) return;
-        ctx.save();
-        ctx.lineCap = 'round';
-        ctx.lineJoin = 'round';
-        if (seg.eraser) {
-          ctx.globalCompositeOperation = 'destination-out';
-          ctx.lineWidth = Math.max(16, (seg.sizeRatio || 0.03) * Math.min(w, h));
-        } else {
-          ctx.globalCompositeOperation = 'source-over';
-          ctx.strokeStyle = seg.color || '#0f172a';
-          ctx.lineWidth = Math.max(2, (seg.sizeRatio || 0.006) * Math.min(w, h));
-          ctx.globalAlpha = seg.highlighter ? 0.35 : 1;
-        }
-        ctx.beginPath();
-        ctx.moveTo(seg.x1 * w, seg.y1 * h);
-        ctx.lineTo(seg.x2 * w, seg.y2 * h);
-        ctx.stroke();
-        ctx.restore();
-      }
-
-      function broadcastLiveMessage(payload, excludePeerId = null) {
-        if (!liveState.active) return;
-        if (liveState.role === 'teacher') {
-          liveState.students.forEach((stu, pid) => {
-            if (pid !== excludePeerId && stu.conn && stu.conn.open) {
-              try { stu.conn.send(payload); } catch (e) {}
-            }
-          });
-        } else if (liveState.role === 'student' && liveState.hostConn && liveState.hostConn.open) {
-          try { liveState.hostConn.send(payload); } catch (e) {}
-        }
-      }
-
-      function sendBoardSnapshot(targetConn = null) {
-        if (!liveState.active || liveState.role !== 'teacher') return;
-        const msg = {
-          type: 'sync-snapshot',
-          bgTheme: currentBgTheme,
-          imgData: canvas.toDataURL('image/png')
-        };
-        if (targetConn && targetConn.open) {
-          try { targetConn.send(msg); } catch (e) {}
-        } else {
-          broadcastLiveMessage(msg);
-        }
-      }
-
-      // تنظیم اندازه واکنش‌گرای بوم نقاشی با حفظ محتوای قبلی
-      function resizeCanvas() {
-        const rect = boardSurface.getBoundingClientRect();
-        if (rect.width === 0 || rect.height === 0) return;
-        let snapshot = null;
-        if (canvas.width > 0 && canvas.height > 0) {
-          snapshot = document.createElement('canvas');
-          snapshot.width = canvas.width;
-          snapshot.height = canvas.height;
-          snapshot.getContext('2d').drawImage(canvas, 0, 0);
-        }
-        canvas.width = Math.round(rect.width);
-        canvas.height = Math.round(rect.height);
-        if (snapshot) {
-          ctx.drawImage(snapshot, 0, 0, canvas.width, canvas.height);
-        }
-      }
-      window.addEventListener('resize', resizeCanvas);
-      window.addEventListener('load', resizeCanvas);
-      requestAnimationFrame(resizeCanvas);
-
-      // انتخاب ابزار فعال
-      function setActiveTool(tool) {
-        currentTool = tool;
-        document.querySelectorAll('.tool-btn').forEach(b => {
-          b.className = 'tool-btn flex-shrink-0 flex flex-col items-center justify-center px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 active:scale-95 transition';
-        });
-        const activeBtn = document.getElementById('tool-' + tool);
-        if (activeBtn) {
-          const activeColor = tool === 'laser' ? 'bg-red-600' : 'bg-blue-600';
-          activeBtn.className = `tool-btn flex-shrink-0 flex flex-col items-center justify-center px-2.5 py-1 rounded-xl ${activeColor} text-white shadow-sm active:scale-95 transition`;
-        }
-        canvas.style.pointerEvents = tool === 'select' ? 'none' : 'auto';
-        document.getElementById('pen-palette-bar').style.display = (tool === 'select' || tool === 'laser') ? 'none' : 'flex';
-      }
-
-      document.getElementById('tool-pen').addEventListener('click', () => setActiveTool('pen'));
-      document.getElementById('tool-eraser').addEventListener('click', () => setActiveTool('eraser'));
-      document.getElementById('tool-select').addEventListener('click', () => setActiveTool('select'));
-      document.getElementById('tool-laser').addEventListener('click', () => {
-        setActiveTool('laser');
-        showToast('اشاره‌گر لیزری زنده فعال شد 🔴');
-      });
-
-      // انتخاب رنگ و ضخامت قلم
-      document.querySelectorAll('.color-dot').forEach(btn => {
-        btn.addEventListener('click', () => {
-          penColor = btn.dataset.color;
-          isHighlighter = false;
-          setActiveTool('pen');
-          document.querySelectorAll('.color-dot').forEach(d => d.classList.remove('ring-2', 'ring-offset-1', 'ring-blue-500'));
-          btn.classList.add('ring-2', 'ring-offset-1', 'ring-blue-500');
-        });
-      });
-
-      document.querySelectorAll('.size-dot').forEach(btn => {
-        btn.addEventListener('click', () => {
-          penSize = parseInt(btn.dataset.size, 10);
-          isHighlighter = false;
-          setActiveTool('pen');
-          document.querySelectorAll('.size-dot').forEach(d => {
-            d.classList.remove('bg-blue-100', 'text-blue-900');
-            d.classList.add('bg-slate-100', 'text-slate-800');
-          });
-          btn.classList.remove('bg-slate-100', 'text-slate-800');
-          btn.classList.add('bg-blue-100', 'text-blue-900');
-        });
-      });
-
-      document.getElementById('btn-highlighter').addEventListener('click', () => {
-        isHighlighter = !isHighlighter;
-        setActiveTool('pen');
-        showToast(isHighlighter ? 'ماژیک شب‌تاب فعال شد 🖍️' : 'قلم معمولی فعال شد ✏️');
-      });
-
-      // رویدادهای نقاشی روی بوم
-      function getCanvasPoint(e) {
-        const rect = canvas.getBoundingClientRect();
-        return { x: e.clientX - rect.left, y: e.clientY - rect.top };
-      }
-
-      canvas.addEventListener('pointerdown', e => {
-        if (currentTool === 'select') return;
-        if (liveState.active && liveState.role === 'student' && !liveState.canStudentDraw) {
-          showToast('در حالت مشاهده هستید؛ برای نوشتن دکمه ✋ دست را بزنید');
-          return;
-        }
-        const pt = getCanvasPoint(e);
-        if (currentTool === 'laser') {
-          isDrawing = true;
-          canvas.setPointerCapture(e.pointerId);
-          const nx = pt.x / (canvas.width || 1);
-          const ny = pt.y / (canvas.height || 1);
-          showLaserAt(nx, ny, true);
-          broadcastLiveMessage({ type: 'laser', nx, ny, active: true });
-          return;
-        }
-        saveUndoState();
-        isDrawing = true;
-        lastPt = pt;
-        canvas.setPointerCapture(e.pointerId);
-      });
-
-      canvas.addEventListener('pointermove', e => {
-        if (!isDrawing) return;
-        const pt = getCanvasPoint(e);
-        if (currentTool === 'laser') {
-          const nx = pt.x / (canvas.width || 1);
-          const ny = pt.y / (canvas.height || 1);
-          showLaserAt(nx, ny, true);
-          broadcastLiveMessage({ type: 'laser', nx, ny, active: true });
-          return;
-        }
-        if (!lastPt) return;
-        ctx.save();
-        ctx.lineCap = 'round';
-        ctx.lineJoin = 'round';
-        const effectiveWidth = currentTool === 'eraser' ? 26 : (isHighlighter ? 18 : penSize);
-        if (currentTool === 'eraser') {
-          ctx.globalCompositeOperation = 'destination-out';
-          ctx.lineWidth = effectiveWidth;
-        } else {
-          ctx.globalCompositeOperation = 'source-over';
-          ctx.strokeStyle = penColor;
-          ctx.lineWidth = effectiveWidth;
-          ctx.globalAlpha = isHighlighter ? 0.35 : 1;
-        }
-        ctx.beginPath();
-        ctx.moveTo(lastPt.x, lastPt.y);
-        ctx.lineTo(pt.x, pt.y);
-        ctx.stroke();
-        ctx.restore();
-
-        if (liveState.active && canvas.width > 0 && canvas.height > 0) {
-          const minDim = Math.min(canvas.width, canvas.height);
-          broadcastLiveMessage({
-            type: 'draw',
-            x1: lastPt.x / canvas.width,
-            y1: lastPt.y / canvas.height,
-            x2: pt.x / canvas.width,
-            y2: pt.y / canvas.height,
-            color: penColor,
-            sizeRatio: effectiveWidth / minDim,
-            eraser: currentTool === 'eraser',
-            highlighter: isHighlighter
-          });
-        }
-        lastPt = pt;
-      });
-
-      function stopDrawing() {
-        if (isDrawing && currentTool === 'laser') {
-          showLaserAt(0, 0, false);
-          broadcastLiveMessage({ type: 'laser', active: false });
-        }
-        isDrawing = false;
-        lastPt = null;
-      }
-      canvas.addEventListener('pointerup', stopDrawing);
-      canvas.addEventListener('pointercancel', stopDrawing);
-
-      // بازگشت و انجام مجدد
-      document.getElementById('btn-undo').addEventListener('click', () => {
-        if (!undoStack.length) return;
-        redoStack.push(canvas.toDataURL());
-        const prev = undoStack.pop();
-        const img = new Image();
-        img.onload = () => {
-          ctx.clearRect(0, 0, canvas.width, canvas.height);
-          ctx.drawImage(img, 0, 0);
-          if (liveState.active && liveState.role === 'teacher') sendBoardSnapshot();
-        };
-        img.src = prev;
-      });
-
-      document.getElementById('btn-redo').addEventListener('click', () => {
-        if (!redoStack.length) return;
-        undoStack.push(canvas.toDataURL());
-        const next = redoStack.pop();
-        const img = new Image();
-        img.onload = () => {
-          ctx.clearRect(0, 0, canvas.width, canvas.height);
-          ctx.drawImage(img, 0, 0);
-          if (liveState.active && liveState.role === 'teacher') sendBoardSnapshot();
-        };
-        img.src = next;
-      });
-
-      // مدیریت مودال‌ها
-      function openModal(id) {
-        const el = document.getElementById(id);
-        if (el) el.classList.remove('hidden');
-      }
-      function closeModal(id) {
-        const el = document.getElementById(id);
-        if (el) el.classList.add('hidden');
-      }
-      document.querySelectorAll('[data-close-modal]').forEach(btn => {
-        btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
-      });
-
-      document.getElementById('btn-open-bg').addEventListener('click', () => openModal('modal-bg'));
-      document.getElementById('btn-open-video').addEventListener('click', () => openModal('modal-video'));
-      document.getElementById('btn-open-tools').addEventListener('click', () => openModal('modal-tools'));
-      document.getElementById('btn-open-live').addEventListener('click', () => openModal('modal-live'));
-      document.getElementById('btn-clear-board').addEventListener('click', () => openModal('modal-confirm'));
-
-      document.getElementById('confirm-clear-draw').addEventListener('click', () => {
-        saveUndoState();
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        if (liveState.active && liveState.role === 'teacher') broadcastLiveMessage({ type: 'clear' });
-        closeModal('modal-confirm');
-        showToast('نقاشی‌های تخته پاک شد 🧽');
-      });
-
-      document.getElementById('confirm-clear-all').addEventListener('click', () => {
-        saveUndoState();
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        objectsLayer.innerHTML = '';
-        if (liveState.active && liveState.role === 'teacher') broadcastLiveMessage({ type: 'clear' });
-        closeModal('modal-confirm');
-        showToast('کل تخته پاک شد ✨');
-      });
-
-      // تغییر پس‌زمینه و المان‌های تزیینی
-      function applyBackgroundTheme(themeClass, fromRemote = false) {
-        currentBgTheme = themeClass;
-        boardSurface.className = 'relative flex-1 w-full overflow-hidden transition-all duration-300 ' + themeClass;
-        bgDecorLayer.innerHTML = '';
-
-        if (!fromRemote && liveState.active && liveState.role === 'teacher') {
-          broadcastLiveMessage({ type: 'bg', theme: themeClass });
-        }
-
-        if (themeClass === 'bg-theme-modern-sci') {
-          bgDecorLayer.innerHTML = `
-            <div class="absolute top-3 left-3 text-2xl opacity-30">⚛️</div>
-            <div class="absolute bottom-8 right-4 text-2xl opacity-30">📐</div>
-          `;
-        } else if (themeClass === 'bg-theme-ocean') {
-          bgDecorLayer.innerHTML = `
-            <div class="absolute top-3 left-4 text-3xl opacity-75">🐬</div>
-            <div class="absolute bottom-8 right-5 text-2xl opacity-75">🐠 🐚</div>
-          `;
-        } else if (themeClass === 'bg-theme-space') {
-          bgDecorLayer.innerHTML = `
-            <div class="absolute top-4 left-5 text-3xl opacity-80">🚀</div>
-            <div class="absolute bottom-9 right-5 text-2xl opacity-80">🪐 ✨</div>
-          `;
-        }
-
-        const darkThemes = ['bg-theme-chalkboard', 'bg-theme-dark', 'bg-theme-blueprint', 'bg-theme-space'];
-        if (darkThemes.includes(themeClass)) {
-          penColor = '#ffffff';
-          document.querySelectorAll('.color-dot').forEach(d => {
-            const isW = d.dataset.color === '#ffffff';
-            d.classList.toggle('ring-2', isW);
-            d.classList.toggle('ring-offset-1', isW);
-            d.classList.toggle('ring-blue-500', isW);
-          });
-        } else if (penColor === '#ffffff') {
-          penColor = '#0f172a';
-        }
-      }
-      applyBackgroundTheme('bg-theme-modern-sci');
-
-      document.querySelectorAll('.bg-choice').forEach(btn => {
-        btn.addEventListener('click', () => {
-          applyBackgroundTheme(btn.dataset.bg);
-          closeModal('modal-bg');
-        });
-      });
-
-      // پرده نمایش قابل کشیدن
-      const curtain = document.getElementById('stage-curtain');
-      const curtainHandle = document.getElementById('curtain-handle');
-      document.getElementById('btn-toggle-curtain').addEventListener('click', () => {
-        curtain.classList.toggle('hidden');
-      });
-      curtainHandle.addEventListener('pointerdown', e => {
-        e.preventDefault();
-        curtainHandle.setPointerCapture(e.pointerId);
-        const onMove = ev => {
-          const rect = boardSurface.getBoundingClientRect();
-          const h = Math.max(55, Math.min(rect.height - 20, ev.clientY - rect.top));
-          curtain.style.height = h + 'px';
-        };
-        const onUp = () => {
-          window.removeEventListener('pointermove', onMove);
-          window.removeEventListener('pointerup', onUp);
-        };
-        window.addEventListener('pointermove', onMove);
-        window.addEventListener('pointerup', onUp);
-      });
-
-      // سازنده کادر اشیاء شناور تعاملی (قابل جابجایی، تغییر اندازه و نوشتن روی آن)
-      function createBoardObject({ width = 300, height = 260, left, top, title = '' }) {
-        setActiveTool('select');
-
-        const boardRect = boardSurface.getBoundingClientRect();
-        const w = Math.min(width, Math.max(220, boardRect.width - 16));
-        const h = Math.min(height, Math.max(180, boardRect.height - 44));
-        const initLeft = left !== undefined ? left : Math.max(8, (boardRect.width - w) / 2);
-        const initTop = top !== undefined ? top : Math.max(8, (boardRect.height - h) / 2 - 8);
-
-        const el = document.createElement('div');
-        el.className = 'board-item bg-white border border-slate-200 flex flex-col overflow-hidden';
-        el.style.width = w + 'px';
-        el.style.height = h + 'px';
-        el.style.left = initLeft + 'px';
-        el.style.top = initTop + 'px';
-        el.style.zIndex = ++zCounter;
-
-        const header = document.createElement('div');
-        header.className = 'drag-handle bg-slate-100 border-b border-slate-200 px-2.5 py-1 flex items-center justify-between cursor-move flex-shrink-0';
-        header.innerHTML = `
-          <div class="flex items-center gap-1.5 min-w-0">
-            <span class="text-slate-400 text-xs">⠿</span>
-            <span class="text-[11px] font-black text-slate-700 truncate">${title}</span>
-          </div>
-          <div class="flex items-center gap-1 flex-shrink-0">
-            <button class="obj-pen-btn px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 text-[10px] font-extrabold" title="نوشتن روی این ابزار">✏️</button>
-            <button class="obj-close-btn w-6 h-6 rounded-full bg-red-100 hover:bg-red-200 text-red-700 font-black text-xs flex items-center justify-center">✕</button>
-          </div>
-        `;
-
-        const content = document.createElement('div');
-        content.className = 'flex-1 w-full overflow-hidden flex flex-col relative';
-
-        const resizer = document.createElement('div');
-        resizer.className = 'no-drag absolute bottom-0 left-0 w-6 h-6 cursor-nwse-resize flex items-end justify-start p-1 text-slate-400 text-xs z-20';
-        resizer.innerHTML = '◢';
-
-        el.appendChild(header);
-        el.appendChild(content);
-        el.appendChild(resizer);
-        objectsLayer.appendChild(el);
-
-        el.addEventListener('pointerdown', () => {
-          document.querySelectorAll('.board-item').forEach(i => i.classList.remove('selected'));
-          el.classList.add('selected');
-          el.style.zIndex = ++zCounter;
-        });
-
-        header.querySelector('.obj-close-btn').addEventListener('click', e => {
-          e.stopPropagation();
-          el.remove();
-        });
-
-        header.querySelector('.obj-pen-btn').addEventListener('click', e => {
-          e.stopPropagation();
-          setActiveTool('pen');
-          showToast('می‌توانید مستقیماً روی صفحه بنویسید ✏️');
-        });
-
-        header.addEventListener('pointerdown', e => {
-          if (e.target.closest('button')) return;
-          e.preventDefault();
-          const startX = e.clientX;
-          const startY = e.clientY;
-          const origL = parseFloat(el.style.left);
-          const origT = parseFloat(el.style.top);
-          const bRect = boardSurface.getBoundingClientRect();
-          const onMove = ev => {
-            el.style.left = Math.max(-40, Math.min(bRect.width - 60, origL + (ev.clientX - startX))) + 'px';
-            el.style.top = Math.max(0, Math.min(bRect.height - 40, origT + (ev.clientY - startY))) + 'px';
-          };
-          const onUp = () => {
-            window.removeEventListener('pointermove', onMove);
-            window.removeEventListener('pointerup', onUp);
-          };
-          window.addEventListener('pointermove', onMove);
-          window.addEventListener('pointerup', onUp);
-        });
-
-        resizer.addEventListener('pointerdown', e => {
-          e.stopPropagation();
-          e.preventDefault();
-          const startX = e.clientX;
-          const startY = e.clientY;
-          const origW = el.offsetWidth;
-          const origH = el.offsetHeight;
-          const onMove = ev => {
-            const nextW = Math.max(220, origW - (ev.clientX - startX));
-            const nextH = Math.max(180, origH + (ev.clientY - startY));
-            el.style.width = nextW + 'px';
-            el.style.height = nextH + 'px';
-          };
-          const onUp = () => {
-            window.removeEventListener('pointermove', onMove);
-            window.removeEventListener('pointerup', onUp);
-          };
-          window.addEventListener('pointermove', onMove);
-          window.addEventListener('pointerup', onUp);
-        });
-
-        return { el, content };
-      }
-
+// ... existing code ... -->
       // ==========================================
-      // ۱. کتاب PDF ورق‌زن سه‌بعدی با زوم و فونت فارسی خوانا
-      // ==========================================
-      if (window.pdfjsLib) {
-        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-      }
-
-      document.getElementById('pdf-file-input').addEventListener('change', async e => {
-        const file = e.target.files[0];
-        if (!file) return;
-        e.target.value = '';
-        if (!window.pdfjsLib) {
-          showToast('کتابخانه PDF در دسترس نیست؛ اتصال اینترنت را بررسی کنید');
-          return;
-        }
-        showToast('در حال بارگذاری کتاب PDF...');
-        try {
-          const arrayBuffer = await file.arrayBuffer();
-          const pdfDoc = await pdfjsLib.getDocument({
-            data: arrayBuffer,
-            cMapUrl: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/cmaps/',
-            cMapPacked: true,
-            disableFontFace: true
-          }).promise;
-
-          const boardRect = boardSurface.getBoundingClientRect();
-          const { content } = createBoardObject({
-            width: Math.min(440, boardRect.width - 14),
-            height: Math.min(540, boardRect.height - 46),
-            title: '📖 ' + file.name
-          });
-
-          let currentPage = 1;
-          const totalPages = pdfDoc.numPages;
-          let zoomScale = 1;
-          let panX = 0;
-          let panY = 0;
-          let isRtlBook = true;
-
-          content.innerHTML = `
-            <div class="bg-slate-50 border-b border-slate-200 px-2 py-1 flex items-center justify-between gap-1 text-[10.5px]">
-              <div class="flex items-center gap-1">
-                <button id="pdf-zoom-out" class="w-6 h-6 rounded-lg bg-white border border-slate-300 font-black">−</button>
-                <button id="pdf-zoom-reset" class="px-1.5 h-6 rounded-lg bg-white border border-slate-300 font-black">۱۰۰٪</button>
-                <button id="pdf-zoom-in" class="w-6 h-6 rounded-lg bg-white border border-slate-300 font-black">+</button>
-              </div>
-              <div class="flex items-center gap-1">
-                <span>صفحه</span>
-                <input id="pdf-page-input" type="number" min="1" max="${totalPages}" value="1" class="w-11 h-6 text-center rounded-lg border border-slate-300 font-black bg-white" />
-                <span>از ${toFa(totalPages)}</span>
-              </div>
-            </div>
-
-            <div id="pdf-viewport" class="pdf-book-stage flex-1 bg-slate-200 overflow-hidden relative flex items-center justify-center" style="touch-action: none;">
-              <canvas id="pdf-render-canvas" class="bg-white shadow-xl rounded-sm transition-transform duration-75"></canvas>
-            </div>
-
-            <div class="bg-white border-t border-slate-200 px-2 py-1.5 flex items-center justify-between gap-1">
-              <button id="pdf-next-btn" class="px-2.5 py-1 rounded-xl bg-blue-600 text-white text-[11px] font-extrabold active:scale-95">⏭️ ورق بعد</button>
-              <button id="pdf-dir-btn" class="px-2 py-1 rounded-xl bg-slate-100 text-slate-700 text-[10px] font-bold">⇄ فارسی</button>
-              <button id="pdf-prev-btn" class="px-2.5 py-1 rounded-xl bg-slate-200 text-slate-800 text-[11px] font-extrabold active:scale-95">ورق قبل ⏮️</button>
-            </div>
-          `;
-
-          const pdfCanvas = content.querySelector('#pdf-render-canvas');
-          const pdfCtx = pdfCanvas.getContext('2d');
-          const viewportDiv = content.querySelector('#pdf-viewport');
-          const pageInput = content.querySelector('#pdf-page-input');
-          const zoomResetBtn = content.querySelector('#pdf-zoom-reset');
-
-          function applyTransform() {
-            pdfCanvas.style.transform = `translate(${panX}px, ${panY}px) scale(${zoomScale})`;
-            zoomResetBtn.textContent = toFa(Math.round(zoomScale * 100)) + '٪';
-          }
-
-          async function renderPdfPage(num, flipDir = '') {
-            currentPage = Math.max(1, Math.min(totalPages, num));
-            pageInput.value = currentPage;
-            zoomScale = 1;
-            panX = 0;
-            panY = 0;
-            applyTransform();
-
-            if (flipDir) {
-              pdfCanvas.classList.remove('pdf-flip-next', 'pdf-flip-prev');
-              void pdfCanvas.offsetWidth;
-              pdfCanvas.classList.add(flipDir === 'next' ? 'pdf-flip-next' : 'pdf-flip-prev');
-              playTone(320, 0.06, 'triangle');
-            }
-
-            const page = await pdfDoc.getPage(currentPage);
-            const unscaled = page.getViewport({ scale: 1 });
-            const boxW = Math.max(240, viewportDiv.clientWidth - 16);
-            const boxH = Math.max(260, viewportDiv.clientHeight - 16);
-            const fitScale = Math.min(boxW / unscaled.width, boxH / unscaled.height);
-            const dpr = Math.min(2, window.devicePixelRatio || 1);
-            const viewport = page.getViewport({ scale: fitScale * dpr });
-
-            pdfCanvas.width = viewport.width;
-            pdfCanvas.height = viewport.height;
-            pdfCanvas.style.width = (viewport.width / dpr) + 'px';
-            pdfCanvas.style.height = (viewport.height / dpr) + 'px';
-
-            await page.render({ canvasContext: pdfCtx, viewport }).promise;
-          }
-
-          renderPdfPage(1);
-
-          content.querySelector('#pdf-next-btn').addEventListener('click', () => {
-            if (currentPage < totalPages) renderPdfPage(currentPage + 1, 'next');
-          });
-          content.querySelector('#pdf-prev-btn').addEventListener('click', () => {
-            if (currentPage > 1) renderPdfPage(currentPage - 1, 'prev');
-          });
-          pageInput.addEventListener('change', () => {
-            const val = parseInt(pageInput.value, 10);
-            if (!isNaN(val)) renderPdfPage(val);
-          });
-          content.querySelector('#pdf-dir-btn').addEventListener('click', ev => {
-            isRtlBook = !isRtlBook;
-            ev.target.textContent = isRtlBook ? '⇄ فارسی' : '⇄ انگلیسی';
-          });
-
-          content.querySelector('#pdf-zoom-in').addEventListener('click', () => {
-            zoomScale = Math.min(3.5, zoomScale + 0.3);
-            applyTransform();
-          });
-          content.querySelector('#pdf-zoom-out').addEventListener('click', () => {
-            zoomScale = Math.max(1, zoomScale - 0.3);
-            if (zoomScale === 1) { panX = 0; panY = 0; }
-            applyTransform();
-          });
-          zoomResetBtn.addEventListener('click', () => {
-            zoomScale = 1; panX = 0; panY = 0; applyTransform();
-          });
-          viewportDiv.addEventListener('wheel', ev => {
-            ev.preventDefault();
-            zoomScale = Math.max(1, Math.min(3.5, zoomScale + (ev.deltaY < 0 ? 0.2 : -0.2)));
-            if (zoomScale === 1) { panX = 0; panY = 0; }
-            applyTransform();
-          });
-
-          let touchStartX = 0, touchStartY = 0, startPanX = 0, startPanY = 0, lastTapTime = 0, initPinchDist = 0, initPinchScale = 1;
-          viewportDiv.addEventListener('touchstart', ev => {
-            if (ev.touches.length === 2) {
-              initPinchDist = Math.hypot(
-                ev.touches[0].clientX - ev.touches[1].clientX,
-                ev.touches[0].clientY - ev.touches[1].clientY
-              );
-              initPinchScale = zoomScale;
-            } else if (ev.touches.length === 1) {
-              const now = Date.now();
-              if (now - lastTapTime < 280) {
-                zoomScale = zoomScale > 1.1 ? 1 : 1.9;
-                if (zoomScale === 1) { panX = 0; panY = 0; }
-                applyTransform();
-              }
-              lastTapTime = now;
-              touchStartX = ev.touches[0].clientX;
-              touchStartY = ev.touches[0].clientY;
-              startPanX = panX;
-              startPanY = panY;
-            }
-          }, { passive: true });
-
-          viewportDiv.addEventListener('touchmove', ev => {
-            if (ev.touches.length === 2 && initPinchDist > 0) {
-              const dist = Math.hypot(
-                ev.touches[0].clientX - ev.touches[1].clientX,
-                ev.touches[0].clientY - ev.touches[1].clientY
-              );
-              zoomScale = Math.max(1, Math.min(3.5, initPinchScale * (dist / initPinchDist)));
-              if (zoomScale === 1) { panX = 0; panY = 0; }
-              applyTransform();
-            } else if (ev.touches.length === 1 && zoomScale > 1.05) {
-              panX = startPanX + (ev.touches[0].clientX - touchStartX);
-              panY = startPanY + (ev.touches[0].clientY - touchStartY);
-              applyTransform();
-            }
-          }, { passive: true });
-
-          viewportDiv.addEventListener('touchend', ev => {
-            if (zoomScale <= 1.05 && ev.changedTouches.length === 1 && initPinchDist === 0) {
-              const dx = ev.changedTouches[0].clientX - touchStartX;
-              if (Math.abs(dx) > 45) {
-                const goNext = isRtlBook ? dx > 0 : dx < 0;
-                if (goNext && currentPage < totalPages) renderPdfPage(currentPage + 1, 'next');
-                else if (!goNext && currentPage > 1) renderPdfPage(currentPage - 1, 'prev');
-              }
-            }
-            if (ev.touches.length === 0) initPinchDist = 0;
-          });
-        } catch (err) {
-          showToast('خطا در خواندن فایل PDF');
-        }
-      });
-
-      // ==========================================
-      // ۲. افزودن ویدیو (فایل گالری یا لینک آنلاین و آپارات)
-      // ==========================================
-      function createVideoPlayer(srcUrl, label = 'ویدیو آموزشی') {
-        const { content } = createBoardObject({ width: 340, height: 250, title: '🎬 ' + label });
-        const aparatMatch = srcUrl.match(/aparat\.com\/v\/([A-Za-z0-9_-]+)/i);
-        if (aparatMatch) {
-          const embedUrl = `https://www.aparat.com/video/video/embed/videohash/${aparatMatch[1]}/vt/frame`;
-          content.innerHTML = `<iframe src="${embedUrl}" class="w-full flex-1 border-0 bg-black" allowfullscreen></iframe>`;
-          return;
-        }
-        content.innerHTML = `
-          <div class="flex-1 bg-black flex items-center justify-center overflow-hidden">
-            <video id="board-vid" src="${srcUrl}" controls playsinline class="w-full h-full object-contain"></video>
-          </div>
-          <div class="bg-slate-100 px-2 py-1 flex items-center justify-between text-[10px]">
-            <div class="flex items-center gap-1">
-              <span class="font-bold text-slate-600">سرعت:</span>
-              <button data-rate="0.75" class="vid-rate px-1.5 py-0.5 rounded bg-white border font-bold">۰.۷۵x</button>
-              <button data-rate="1" class="vid-rate px-1.5 py-0.5 rounded bg-purple-600 text-white font-bold">۱x</button>
-              <button data-rate="1.5" class="vid-rate px-1.5 py-0.5 rounded bg-white border font-bold">۱.۵x</button>
-            </div>
-            <button id="vid-loop-btn" class="px-2 py-0.5 rounded bg-white border font-bold text-slate-700">🔁 تکرار: خاموش</button>
-          </div>
-        `;
-        const vid = content.querySelector('#board-vid');
-        content.querySelectorAll('.vid-rate').forEach(btn => {
-          btn.addEventListener('click', () => {
-            vid.playbackRate = parseFloat(btn.dataset.rate);
-            content.querySelectorAll('.vid-rate').forEach(b => b.className = 'vid-rate px-1.5 py-0.5 rounded bg-white border font-bold');
-            btn.className = 'vid-rate px-1.5 py-0.5 rounded bg-purple-600 text-white font-bold';
-          });
-        });
-        content.querySelector('#vid-loop-btn').addEventListener('click', e => {
-          vid.loop = !vid.loop;
-          e.target.textContent = vid.loop ? '🔁 تکرار: روشن' : '🔁 تکرار: خاموش';
-        });
-      }
-
-      document.getElementById('video-file-input').addEventListener('change', e => {
-        const file = e.target.files[0];
-        if (!file) return;
-        const url = URL.createObjectURL(file);
-        createVideoPlayer(url, file.name);
-        e.target.value = '';
-        closeModal('modal-video');
-      });
-
-      document.getElementById('btn-add-video-url').addEventListener('click', () => {
-        const url = document.getElementById('video-url-input').value.trim();
-        if (!url) { showToast('لطفاً لینک ویدیو را وارد کنید'); return; }
-        createVideoPlayer(url, 'ویدیو آنلاین');
-        document.getElementById('video-url-input').value = '';
-        closeModal('modal-video');
-      });
-
-      // افزودن تصویر روی تخته
-      document.getElementById('img-file-input').addEventListener('change', e => {
-        const file = e.target.files[0];
-        if (!file) return;
-        const url = URL.createObjectURL(file);
-        const { content } = createBoardObject({ width: 280, height: 230, title: '🖼️ تصویر' });
-        content.innerHTML = `<img src="${url}" alt="تصویر آموزشی" class="w-full h-full object-contain bg-slate-50 pointer-events-none" />`;
-        e.target.value = '';
-      });
-
-      // افزودن کارت کسر با شکل دایره‌ای
-      document.getElementById('btn-add-fraction').addEventListener('click', () => {
-        const { content } = createBoardObject({ width: 230, height: 210, title: '½ کسر و شکل' });
-        let num = 3, den = 4;
-        content.innerHTML = `
-          <div class="flex-1 p-2 flex items-center justify-around">
-            <div class="flex flex-col items-center gap-1">
-              <div class="flex items-center gap-1">
-                <button id="fn-dec" class="w-5 h-5 rounded bg-slate-100 font-black">−</button>
-                <span id="fn-val" class="text-lg font-black text-blue-700 w-6 text-center">۳</span>
-                <button id="fn-inc" class="w-5 h-5 rounded bg-slate-100 font-black">+</button>
-              </div>
-              <div class="w-16 h-1 bg-slate-900 rounded"></div>
-              <div class="flex items-center gap-1">
-                <button id="fd-dec" class="w-5 h-5 rounded bg-slate-100 font-black">−</button>
-                <span id="fd-val" class="text-lg font-black text-emerald-700 w-6 text-center">۴</span>
-                <button id="fd-inc" class="w-5 h-5 rounded bg-slate-100 font-black">+</button>
-              </div>
-            </div>
-            <svg id="frac-pie" viewBox="0 0 100 100" class="w-24 h-24"></svg>
-          </div>
-        `;
-        const pie = content.querySelector('#frac-pie');
-        function renderFrac() {
-          content.querySelector('#fn-val').textContent = toFa(num);
-          content.querySelector('#fd-val').textContent = toFa(den);
-          let slices = '';
-          for (let i = 0; i < den; i++) {
-            const a1 = (i / den) * Math.PI * 2 - Math.PI / 2;
-            const a2 = ((i + 1) / den) * Math.PI * 2 - Math.PI / 2;
-            const x1 = 50 + 44 * Math.cos(a1), y1 = 50 + 44 * Math.sin(a1);
-            const x2 = 50 + 44 * Math.cos(a2), y2 = 50 + 44 * Math.sin(a2);
-            const large = (1 / den) > 0.5 ? 1 : 0;
-            const fill = i < num ? '#0284c7' : '#f1f5f9';
-            if (den === 1) slices += `<circle cx="50" cy="50" r="44" fill="${fill}" stroke="#334155" stroke-width="2" />`;
-            else slices += `<path d="M50,50 L${x1},${y1} A44,44 0 ${large},1 ${x2},${y2} Z" fill="${fill}" stroke="#334155" stroke-width="1.5" />`;
-          }
-          pie.innerHTML = slices;
-        }
-        renderFrac();
-        content.querySelector('#fn-inc').onclick = () => { if (num < den) { num++; renderFrac(); } };
-        content.querySelector('#fn-dec').onclick = () => { if (num > 0) { num--; renderFrac(); } };
-        content.querySelector('#fd-inc').onclick = () => { if (den < 12) { den++; renderFrac(); } };
-        content.querySelector('#fd-dec').onclick = () => { if (den > 1) { den--; if (num > den) num = den; renderFrac(); } };
-      });
-
-      // کادر متن قابل ویرایش
-      document.getElementById('btn-add-text').addEventListener('click', () => {
-        const { content } = createBoardObject({ width: 260, height: 160, title: '🔤 متن آموزشی' });
-        content.innerHTML = `
-          <div contenteditable="true" class="flex-1 p-3 text-base font-extrabold text-slate-900 outline-none overflow-y-auto bg-amber-50/40" style="user-select: text; -webkit-user-select: text;">اینجا بنویسید...</div>
-        `;
-      });
-
-      // تایمر کلاس
-      document.getElementById('btn-add-timer').addEventListener('click', () => {
-        const { content } = createBoardObject({ width: 230, height: 170, title: '⏱️ تایمر کلاس' });
-        let sec = 60, timerId = null;
-        content.innerHTML = `
-          <div class="flex-1 flex flex-col items-center justify-center gap-2 p-2">
-            <div id="tm-disp" class="text-3xl font-black text-slate-900 tracking-wider">۰۱:۰۰</div>
-            <div class="flex gap-1.5">
-              <button id="tm-start" class="px-3 py-1 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">شروع</button>
-              <button id="tm-plus" class="px-2 py-1 rounded-xl bg-slate-100 text-xs font-extrabold">+۳۰ث</button>
-              <button id="tm-reset" class="px-2 py-1 rounded-xl bg-slate-100 text-xs font-extrabold">ریست</button>
-            </div>
-          </div>
-        `;
-        const disp = content.querySelector('#tm-disp');
-        function upd() {
-          const m = String(Math.floor(sec / 60)).padStart(2, '0');
-          const s = String(sec % 60).padStart(2, '0');
-          disp.textContent = toFa(m + ':' + s);
-        }
-        content.querySelector('#tm-start').onclick = e => {
-          if (timerId) {
-            clearInterval(timerId); timerId = null; e.target.textContent = 'شروع';
-          } else {
-            e.target.textContent = 'توقف';
-            timerId = setInterval(() => {
-              if (sec > 0) { sec--; upd(); }
-              else { clearInterval(timerId); timerId = null; playTone(880, 0.35); showToast('زمان به پایان رسید ⏰'); }
-            }, 1000);
-          }
-        };
-        content.querySelector('#tm-plus').onclick = () => { sec += 30; upd(); };
-        content.querySelector('#tm-reset').onclick = () => { sec = 60; upd(); };
-      });
-
-      // ==========================================
-      // ۳. جدول تناوبی ۱۱۸ عنصری + مدل آرایش الکترونی بور
-      // ==========================================
-      const ELEMENTS_118 = [
-        [1,'H','هیدروژن','Hydrogen',1,1,'nonmetal'],[2,'He','هلیم','Helium',1,18,'noble'],
-        [3,'Li','لیتیم','Lithium',2,1,'alkali'],[4,'Be','بریلیم','Beryllium',2,2,'alkaline'],
-        [5,'B','بور','Boron',2,13,'metalloid'],[6,'C','کربن','Carbon',2,14,'nonmetal'],
-        [7,'N','نیتروژن','Nitrogen',2,15,'nonmetal'],[8,'O','اکسیژن','Oxygen',2,16,'nonmetal'],
-        [9,'F','فلوئور','Fluorine',2,17,'halogen'],[10,'Ne','نئون','Neon',2,18,'noble'],
-        [11,'Na','سدیم','Sodium',3,1,'alkali'],[12,'Mg','منیزیم','Magnesium',3,2,'alkaline'],
-        [13,'Al','آلومینیوم','Aluminium',3,13,'post'],[14,'Si','سیلیسیم','Silicon',3,14,'metalloid'],
-        [15,'P','فسفر','Phosphorus',3,15,'nonmetal'],[16,'S','گوگرد','Sulfur',3,16,'nonmetal'],
-        [17,'Cl','کلر','Chlorine',3,17,'halogen'],[18,'Ar','آرگون','Argon',3,18,'noble'],
-        [19,'K','پتاسیم','Potassium',4,1,'alkali'],[20,'Ca','کلسیم','Calcium',4,2,'alkaline'],
-        [21,'Sc','اسکاندیم','Scandium',4,3,'trans'],[22,'Ti','تیتانیوم','Titanium',4,4,'trans'],
-        [23,'V','وانادیم','Vanadium',4,5,'trans'],[24,'Cr','کروم','Chromium',4,6,'trans'],
-        [25,'Mn','منگنز','Manganese',4,7,'trans'],[26,'Fe','آهن','Iron',4,8,'trans'],
-        [27,'Co','کبالت','Cobalt',4,9,'trans'],[28,'Ni','نیکل','Nickel',4,10,'trans'],
-        [29,'Cu','مس','Copper',4,11,'trans'],[30,'Zn','روی','Zinc',4,12,'trans'],
-        [31,'Ga','گالیم','Gallium',4,13,'post'],[32,'Ge','ژرمانیم','Germanium',4,14,'metalloid'],
-        [33,'As','آرسنیک','Arsenic',4,15,'metalloid'],[34,'Se','سلنیم','Selenium',4,16,'nonmetal'],
-        [35,'Br','برم','Bromine',4,17,'halogen'],[36,'Kr','کریپتون','Krypton',4,18,'noble'],
-        [37,'Rb','روبیدیم','Rubidium',5,1,'alkali'],[38,'Sr','استرانسیم','Strontium',5,2,'alkaline'],
-        [39,'Y','ایتریم','Yttrium',5,3,'trans'],[40,'Zr','زیرکونیم','Zirconium',5,4,'trans'],
-        [41,'Nb','نیوبیم','Niobium',5,5,'trans'],[42,'Mo','مولیبدن','Molybdenum',5,6,'trans'],
-        [43,'Tc','تکنسیم','Technetium',5,7,'trans'],[44,'Ru','روتنیم','Ruthenium',5,8,'trans'],
-        [45,'Rh','رودیم','Rhodium',5,9,'trans'],[46,'Pd','پالادیم','Palladium',5,10,'trans'],
-        [47,'Ag','نقره','Silver',5,11,'trans'],[48,'Cd','کادمیم','Cadmium',5,12,'trans'],
-        [49,'In','ایندیم','Indium',5,13,'post'],[50,'Sn','قلع','Tin',5,14,'post'],
-        [51,'Sb','آنتیموان','Antimony',5,15,'metalloid'],[52,'Te','تلوریم','Tellurium',5,16,'metalloid'],
-        [53,'I','ید','Iodine',5,17,'halogen'],[54,'Xe','زنون','Xenon',5,18,'noble'],
-        [55,'Cs','سزیم','Cesium',6,1,'alkali'],[56,'Ba','باریم','Barium',6,2,'alkaline'],
-        [57,'La','لانتان','Lanthanum',8,3,'lanth'],[58,'Ce','سریم','Cerium',8,4,'lanth'],
-        [59,'Pr','پرازئودیمیم','Praseodymium',8,5,'lanth'],[60,'Nd','نئودیمیم','Neodymium',8,6,'lanth'],
-        [61,'Pm','پرومتیم','Promethium',8,7,'lanth'],[62,'Sm','ساماریم','Samarium',8,8,'lanth'],
-        [63,'Eu','یوروپیم','Europium',8,9,'lanth'],[64,'Gd','گادولینیم','Gadolinium',8,10,'lanth'],
-        [65,'Tb','تربیم','Terbium',8,11,'lanth'],[66,'Dy','دیسپروزیم','Dysprosium',8,12,'lanth'],
-        [67,'Ho','هولمیم','Holmium',8,13,'lanth'],[68,'Er','اربیم','Erbium',8,14,'lanth'],
-        [69,'Tm','تولیم','Thulium',8,15,'lanth'],[70,'Yb','ایتربیم','Ytterbium',8,16,'lanth'],
-        [71,'Lu','لوتتیم','Lutetium',8,17,'lanth'],
-        [72,'Hf','هافنیم','Hafnium',6,4,'trans'],[73,'Ta','تانتال','Tantalum',6,5,'trans'],
-        [74,'W','تنگستن','Tungsten',6,6,'trans'],[75,'Re','رنیم','Rhenium',6,7,'trans'],
-        [76,'Os','اسمیم','Osmium',6,8,'trans'],[77,'Ir','ایریدیم','Iridium',6,9,'trans'],
-        [78,'Pt','پلاتین','Platinum',6,10,'trans'],[79,'Au','طلا','Gold',6,11,'trans'],
-        [80,'Hg','جیوه','Mercury',6,12,'trans'],[81,'Tl','تالیم','Thallium',6,13,'post'],
-        [82,'Pb','سرب','Lead',6,14,'post'],[83,'Bi','بیسموت','Bismuth',6,15,'post'],
-        [84,'Po','پولونیم','Polonium',6,16,'metalloid'],[85,'At','استاتین','Astatine',6,17,'halogen'],
-        [86,'Rn','رادون','Radon',6,18,'noble'],
-        [87,'Fr','فرانسیم','Francium',7,1,'alkali'],[88,'Ra','رادیم','Radium',7,2,'alkaline'],
-        [89,'Ac','اکتینیم','Actinium',9,3,'actin'],[90,'Th','توریم','Thorium',9,4,'actin'],
-        [91,'Pa','پروتاکتینیم','Protactinium',9,5,'actin'],[92,'U','اورانیوم','Uranium',9,6,'actin'],
-        [93,'Np','نپتونیم','Neptunium',9,7,'actin'],[94,'Pu','پلوتونیم','Plutonium',9,8,'actin'],
-        [95,'Am','امریسیم','Americium',9,9,'actin'],[96,'Cm','کوریم','Curium',9,10,'actin'],
-        [97,'Bk','برکلیم','Berkelium',9,11,'actin'],[98,'Cf','کالیفرنیم','Californium',9,12,'actin'],
-        [99,'Es','اینشتینیم','Einsteinium',9,13,'actin'],[100,'Fm','فرمیم','Fermium',9,14,'actin'],
-        [101,'Md','مندلیفیم','Mendelevium',9,15,'actin'],[102,'No','نوبلیم','Nobelium',9,16,'actin'],
-        [103,'Lr','لارنسیم','Lawrencium',9,17,'actin'],
-        [104,'Rf','رادرفوردیم','Rutherfordium',7,4,'trans'],[105,'Db','دوبنیم','Dubnium',7,5,'trans'],
-        [106,'Sg','سیبورگیم','Seaborgium',7,6,'trans'],[107,'Bh','بوهریم','Bohrium',7,7,'trans'],
-        [108,'Hs','هاسیم','Hassium',7,8,'trans'],[109,'Mt','مایتنریم','Meitnerium',7,9,'trans'],
-        [110,'Ds','دارمشتاتیم','Darmstadtium',7,10,'trans'],[111,'Rg','رونتگنیم','Roentgenium',7,11,'trans'],
-        [112,'Cn','کوپرنیسیم','Copernicium',7,12,'trans'],[113,'Nh','نیهونیم','Nihonium',7,13,'post'],
-        [114,'Fl','فلروویم','Flerovium',7,14,'post'],[115,'Mc','مسکوویم','Moscovium',7,15,'post'],
-        [116,'Lv','لیورموریم','Livermorium',7,16,'post'],[117,'Ts','تنسین','Tennessine',7,17,'halogen'],
-        [118,'Og','اوگانسون','Oganesson',7,18,'noble']
-      ];
-
-      function getElectronShells(Z) {
-        const subshells = [
-          [1,2],[2,2],[2,6],[3,2],[3,6],[4,2],[3,10],[4,6],[5,2],[4,10],
-          [5,6],[6,2],[4,14],[5,10],[6,6],[7,2],[5,14],[6,10],[7,6]
-        ];
-        const shells = [0,0,0,0,0,0,0];
-        let rem = Z;
-        for (const [n, cap] of subshells) {
-          if (rem <= 0) break;
-          const fill = Math.min(rem, cap);
-          shells[n - 1] += fill;
-          rem -= fill;
-        }
-        return shells.filter(x => x > 0);
-      }
-
-      function addPeriodicTable() {
-        const boardRect = boardSurface.getBoundingClientRect();
-        const { content } = createBoardObject({
-          width: Math.min(540, boardRect.width - 14),
-          height: Math.min(430, boardRect.height - 44),
-          title: '🧪 جدول تناوبی عناصر + مدل آرایش الکترونی'
-        });
-
-        const catColors = {
-          nonmetal: 'bg-emerald-100 border-emerald-400 text-emerald-950',
-          noble: 'bg-cyan-100 border-cyan-400 text-cyan-950',
-          alkali: 'bg-rose-100 border-rose-400 text-rose-950',
-          alkaline: 'bg-orange-100 border-orange-400 text-orange-950',
-          metalloid: 'bg-teal-100 border-teal-400 text-teal-950',
-          halogen: 'bg-yellow-100 border-yellow-400 text-yellow-950',
-          post: 'bg-indigo-100 border-indigo-400 text-indigo-950',
-          trans: 'bg-sky-100 border-sky-400 text-sky-950',
-          lanth: 'bg-purple-100 border-purple-400 text-purple-950',
-          actin: 'bg-pink-100 border-pink-400 text-pink-950'
-        };
-
-        let selectedEl = ELEMENTS_118[5];
-        let showBohrModal = false;
-
-        content.innerHTML = `
-          <div class="bg-slate-50 border-b border-slate-200 px-2.5 py-1.5 flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2">
-              <div id="pt-badge" class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex flex-col items-center justify-center font-black leading-none">
-                <span class="text-[8px]">6</span>
-                <span class="text-sm">C</span>
-              </div>
-              <div>
-                <div id="pt-name" class="text-xs font-black text-slate-900">کربن (Carbon)</div>
-                <div id="pt-shells-txt" class="text-[10px] font-bold text-slate-600">لایه الکترونی: ۲ , ۴</div>
-              </div>
-            </div>
-            <button id="pt-bohr-btn" class="px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[10.5px] font-extrabold shadow-sm active:scale-95">
-              ⚛️ مدل آرایش الکترونی
-            </button>
-          </div>
-
-          <div class="flex-1 overflow-auto p-1.5 bg-white relative" dir="ltr">
-            <div id="pt-grid" class="grid gap-0.5 min-w-[560px]" style="grid-template-columns: repeat(18, minmax(28px, 1fr)); grid-template-rows: repeat(9, minmax(30px, 1fr));"></div>
-          </div>
-
-          <div id="pt-bohr-panel" class="hidden absolute inset-0 top-12 bg-slate-950/95 text-white z-20 flex flex-col items-center justify-center p-3">
-            <button id="pt-close-bohr" class="absolute top-2 right-2 px-2.5 py-1 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-extrabold">✕ بازگشت به جدول</button>
-            <div id="bohr-title" class="text-sm font-black text-amber-300 mb-1"></div>
-            <svg id="bohr-svg" viewBox="0 0 240 240" class="w-48 h-48"></svg>
-            <div id="bohr-desc" class="text-xs font-extrabold text-cyan-200 mt-1"></div>
-          </div>
-        `;
-
-        const grid = content.querySelector('#pt-grid');
-        const bohrPanel = content.querySelector('#pt-bohr-panel');
-        const bohrSvg = content.querySelector('#bohr-svg');
-
-        function selectElement(elData) {
-          selectedEl = elData;
-          const [z, sym, faName, enName] = elData;
-          const shells = getElectronShells(z);
-          content.querySelector('#pt-badge').innerHTML = `<span class="text-[8px]">${z}</span><span class="text-sm">${sym}</span>`;
-          content.querySelector('#pt-name').textContent = `${faName} (${enName}) — عدد اتمی: ${toFa(z)}`;
-          content.querySelector('#pt-shells-txt').textContent = `آرایش لایه‌ای الکترون‌ها: ${shells.map(toFa).join(' , ')}`;
-          content.querySelector('#bohr-title').textContent = `مدل اتمی بور: ${faName} (${sym}) — Z = ${toFa(z)}`;
-          content.querySelector('#bohr-desc').textContent = `تعداد الکترون در هر لایه (از داخل به خارج): ${shells.map(toFa).join(' - ')}`;
-
-          let svgHtml = `<circle cx="120" cy="120" r="16" fill="#f59e0b" /><text x="120" y="124" text-anchor="middle" font-size="11" font-weight="900" fill="#0f172a">${sym}</text>`;
-          const maxR = 106;
-          const stepR = shells.length > 0 ? (maxR - 24) / shells.length : 15;
-          shells.forEach((count, idx) => {
-            const r = 24 + (idx + 1) * stepR;
-            svgHtml += `<circle cx="120" cy="120" r="${r.toFixed(1)}" fill="none" stroke="rgba(148,163,184,0.45)" stroke-width="1.2" stroke-dasharray="3 2" />`;
-            for (let eIdx = 0; eIdx < count; eIdx++) {
-              const ang = (eIdx / count) * Math.PI * 2 - Math.PI / 2;
-              const ex = 120 + r * Math.cos(ang);
-              const ey = 120 + r * Math.sin(ang);
-              svgHtml += `<circle cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="3.4" fill="#38bdf8" stroke="#ffffff" stroke-width="0.8" />`;
-            }
-          });
-          bohrSvg.innerHTML = svgHtml;
-        }
-
-        ELEMENTS_118.forEach(item => {
-          const [z, sym, faName, , row, col, cat] = item;
-          const cell = document.createElement('button');
-          cell.style.gridRow = row;
-          cell.style.gridColumn = col;
-          cell.className = `rounded border flex flex-col items-center justify-center leading-none p-0.5 transition active:scale-90 ${catColors[cat] || 'bg-slate-100'}`;
-          cell.innerHTML = `
-            <span class="text-[7px] font-bold opacity-80">${z}</span>
-            <span class="text-[10px] font-black">${sym}</span>
-            <span class="text-[6.5px] font-bold truncate max-w-full">${faName}</span>
-          `;
-          cell.addEventListener('click', () => selectElement(item));
-          grid.appendChild(cell);
-        });
-
-        selectElement(selectedEl);
-
-        content.querySelector('#pt-bohr-btn').addEventListener('click', () => {
-          showBohrModal = !showBohrModal;
-          bohrPanel.classList.toggle('hidden', !showBohrModal);
-        });
-        content.querySelector('#pt-close-bohr').addEventListener('click', () => {
-          showBohrModal = false;
-          bohrPanel.classList.add('hidden');
-        });
-      }
-
-      document.getElementById('btn-quick-periodic').addEventListener('click', addPeriodicTable);
-
-      // ==========================================
-      // ۴. ابزار دَوَران (۰ تا ۳۶۰° دلخواه + رسم شکل دلخواه)
-      // ==========================================
-      function addRotationTool() {
-        const boardRect = boardSurface.getBoundingClientRect();
-        const { content } = createBoardObject({
-          width: Math.min(360, boardRect.width - 16),
-          height: Math.min(470, boardRect.height - 44),
-          title: '🔄 دَوَران (هر زاویه دلخواه و رسم شکل)'
-        });
-
-        let center = { x: 0, y: 0 };
-        let angle = 90;
-        let clockwise = false;
-        let mode = 'center'; // 'center' | 'draw' | 'shape'
-        let origPts = [{ x: 1, y: 1 }, { x: 4, y: 1 }, { x: 2, y: 4 }];
-        let isFreehand = false;
-        let animId = null;
-
-        content.innerHTML = `
-          <div class="bg-slate-50 border-b border-slate-200 px-2 py-1 flex items-center justify-between text-[10px]">
-            <div class="flex items-center gap-1">
-              <span id="rot-o-lbl" class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-900 font-black" dir="ltr">O(0, 0)</span>
-              <span id="rot-a-lbl" class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 font-black">۹۰° ↺</span>
-            </div>
-            <div class="flex items-center gap-1">
-              <select id="rot-preset-shape" class="rounded-lg border border-slate-300 bg-white px-1 py-0.5 text-[10px] font-extrabold">
-                <option value="tri">مثلث</option>
-                <option value="lshape">شکل L</option>
-                <option value="flag">پرچم</option>
-                <option value="quad">چهارضلعی</option>
-              </select>
-              <button id="rot-clear-pts" class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-800 font-extrabold">پاک شکل</button>
-            </div>
-          </div>
-
-          <svg id="rot-svg" viewBox="0 0 260 260" class="w-full flex-1 bg-white cursor-crosshair" style="touch-action: none;"></svg>
-
-          <div class="bg-slate-50 border-t border-slate-200 p-1.5 flex flex-col gap-1">
-            <div class="flex items-center justify-between gap-1">
-              <div class="flex items-center gap-0.5 bg-amber-50 border border-amber-300 rounded-xl px-1.5 py-0.5">
-                <span class="text-[10px] font-black text-amber-950">زاویه:</span>
-                <button id="rot-dec" class="w-6 h-6 rounded-lg bg-white border border-amber-300 font-black text-xs">−</button>
-                <input id="rot-input" type="text" inputmode="numeric" dir="ltr" value="90" class="w-11 h-6 rounded-lg bg-white border border-amber-300 text-center text-xs font-black outline-none focus:border-blue-600" />
-                <span class="text-xs font-black text-amber-950">°</span>
-                <button id="rot-inc" class="w-6 h-6 rounded-lg bg-white border border-amber-300 font-black text-xs">+</button>
-              </div>
-              <div class="flex items-center gap-1">
-                <button id="rot-dir" class="px-2 py-1 rounded-xl bg-indigo-100 text-indigo-900 text-[10px] font-extrabold">↺ پادساعتگرد</button>
-                <button id="rot-play" class="px-2.5 py-1 rounded-xl bg-emerald-600 text-white text-[10px] font-extrabold">▶️</button>
-              </div>
-            </div>
-
-            <div class="flex items-center gap-1">
-              <button data-rmode="center" class="rmode-btn px-2 py-1 rounded-xl bg-rose-600 text-white text-[10px] font-extrabold">🎯 مرکز O</button>
-              <button data-rmode="draw" class="rmode-btn px-2 py-1 rounded-xl bg-slate-200 text-slate-800 text-[10px] font-extrabold">✏️ شکل دلخواه</button>
-              <button data-rmode="shape" class="rmode-btn px-2 py-1 rounded-xl bg-slate-200 text-slate-800 text-[10px] font-extrabold">✋ جابجایی</button>
-              <input id="rot-slider" type="range" min="0" max="360" step="1" value="90" class="flex-1 accent-blue-600" />
-            </div>
-
-            <div class="flex items-center gap-1 overflow-x-auto no-scrollbar">
-              ${[0, 30, 45, 60, 90, 120, 135, 180, 270, 360].map(d => `
-                <button data-rdeg="${d}" class="px-1.5 py-0.5 rounded-lg bg-white border border-slate-200 text-[9.5px] font-extrabold flex-shrink-0">${toFa(d)}°</button>
-              `).join('')}
-            </div>
-          </div>
-        `;
-
-        const svg = content.querySelector('#rot-svg');
-        const rotInput = content.querySelector('#rot-input');
-        const rotSlider = content.querySelector('#rot-slider');
-        const unit = 20;
-        const toSvgX = gx => 130 + gx * unit;
-        const toSvgY = gy => 130 - gy * unit;
-
-        function rotatePoint(pt) {
-          const rad = ((clockwise ? -angle : angle) * Math.PI) / 180;
-          const dx = pt.x - center.x;
-          const dy = pt.y - center.y;
-          return {
-            x: center.x + dx * Math.cos(rad) - dy * Math.sin(rad),
-            y: center.y + dx * Math.sin(rad) + dy * Math.cos(rad)
-          };
-        }
-
-        let knobSvgPos = null;
-
-        function renderRotation() {
-          const rAng = Math.round(angle);
-          content.querySelector('#rot-o-lbl').textContent = `O(${center.x}, ${center.y})`;
-          content.querySelector('#rot-a-lbl').textContent = `${toFa(rAng)}° ${clockwise ? '↻' : '↺'}`;
-          rotSlider.value = rAng;
-          if (document.activeElement !== rotInput) rotInput.value = rAng;
-
-          let gridLines = '';
-          for (let i = -6; i <= 6; i++) {
-            const p = toSvgX(i);
-            const isAxis = i === 0;
-            gridLines += `<line x1="${p}" y1="10" x2="${p}" y2="250" stroke="${isAxis ? '#475569' : '#e2e8f0'}" stroke-width="${isAxis ? 1.6 : 1}" />`;
-            gridLines += `<line x1="10" y1="${p}" x2="250" y2="${p}" stroke="${isAxis ? '#475569' : '#e2e8f0'}" stroke-width="${isAxis ? 1.6 : 1}" />`;
-          }
-
-          const rotPts = origPts.map(rotatePoint);
-          let shapesHtml = '';
-          knobSvgPos = null;
-
-          if (origPts.length > 0) {
-            const origStr = origPts.map(p => `${toSvgX(p.x).toFixed(1)},${toSvgY(p.y).toFixed(1)}`).join(' ');
-            const rotStr = rotPts.map(p => `${toSvgX(p.x).toFixed(1)},${toSvgY(p.y).toFixed(1)}`).join(' ');
-
-            if (isFreehand) {
-              shapesHtml += `<polyline points="${origStr}" fill="none" stroke="#2563eb" stroke-width="2.5" stroke-linecap="round" />`;
-              shapesHtml += `<polyline points="${rotStr}" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" />`;
-            } else {
-              shapesHtml += `<polygon points="${origStr}" fill="rgba(37,99,235,0.22)" stroke="#2563eb" stroke-width="2" />`;
-              shapesHtml += `<polygon points="${rotStr}" fill="rgba(5,150,105,0.24)" stroke="#059669" stroke-width="2" />`;
-              const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-              origPts.forEach((p, idx) => {
-                const rp = rotPts[idx];
-                shapesHtml += `<circle cx="${toSvgX(p.x)}" cy="${toSvgY(p.y)}" r="3.2" fill="#1d4ed8" />`;
-                shapesHtml += `<text x="${toSvgX(p.x) + 5}" y="${toSvgY(p.y) - 4}" font-size="9" font-weight="900" fill="#1e3a8a">${letters[idx % 26]}</text>`;
-                shapesHtml += `<circle cx="${toSvgX(rp.x)}" cy="${toSvgY(rp.y)}" r="3.2" fill="#047857" />`;
-                shapesHtml += `<text x="${toSvgX(rp.x) + 5}" y="${toSvgY(rp.y) - 4}" font-size="9" font-weight="900" fill="#065f46">${letters[idx % 26]}'</text>`;
-              });
-            }
-
-            const refIdx = origPts.findIndex(p => Math.hypot(p.x - center.x, p.y - center.y) >= 0.3);
-            if (refIdx !== -1) {
-              const sxO = toSvgX(center.x), syO = toSvgY(center.y);
-              const sx1 = toSvgX(origPts[refIdx].x), sy1 = toSvgY(origPts[refIdx].y);
-              const sx2 = toSvgX(rotPts[refIdx].x), sy2 = toSvgY(rotPts[refIdx].y);
-              const dist = Math.hypot(sx1 - sxO, sy1 - syO);
-              shapesHtml += `
-                <circle cx="${sxO}" cy="${syO}" r="${dist.toFixed(1)}" fill="none" stroke="#94a3b8" stroke-dasharray="3 3" />
-                <line x1="${sxO}" y1="${syO}" x2="${sx1}" y2="${sy1}" stroke="#2563eb" stroke-dasharray="3 2" />
-                <line x1="${sxO}" y1="${syO}" x2="${sx2}" y2="${sy2}" stroke="#059669" stroke-dasharray="3 2" />
-              `;
-              const kR = Math.min(dist, 95);
-              const kx = sxO + ((sx2 - sxO) / dist) * kR;
-              const ky = syO + ((sy2 - syO) / dist) * kR;
-              knobSvgPos = { x: kx, y: ky, refPt: origPts[refIdx] };
-              shapesHtml += `
-                <circle cx="${kx.toFixed(1)}" cy="${ky.toFixed(1)}" r="9" fill="rgba(245,158,11,0.28)" />
-                <circle cx="${kx.toFixed(1)}" cy="${ky.toFixed(1)}" r="4.8" fill="#f59e0b" stroke="#ffffff" stroke-width="1.5" />
-              `;
-            }
-          }
-
-          const ox = toSvgX(center.x), oy = toSvgY(center.y);
-          svg.innerHTML = `
-            ${gridLines}
-            ${shapesHtml}
-            <circle cx="${ox}" cy="${oy}" r="5.5" fill="#dc2626" stroke="#ffffff" stroke-width="1.5" />
-            <text x="${ox + 6}" y="${oy - 6}" font-size="10" font-weight="900" fill="#b91c1c">O</text>
-          `;
-        }
-        renderRotation();
-
-        function clientToGrid(clientX, clientY) {
-          const r = svg.getBoundingClientRect();
-          const sx = ((clientX - r.left) / r.width) * 260;
-          const sy = ((clientY - r.top) / r.height) * 260;
-          return {
-            sx, sy,
-            gx: Math.max(-6, Math.min(6, Math.round((sx - 130) / unit))),
-            gy: Math.max(-6, Math.min(6, Math.round((130 - sy) / unit))),
-            cx: (sx - 130) / unit,
-            cy: (130 - sy) / unit
-          };
-        }
-
-        svg.addEventListener('pointerdown', e => {
-          e.preventDefault();
-          const pt = clientToGrid(e.clientX, e.clientY);
-
-          if (knobSvgPos && Math.hypot(pt.sx - knobSvgPos.x, pt.sy - knobSvgPos.y) <= 16) {
-            const baseAng = Math.atan2(knobSvgPos.refPt.y - center.y, knobSvgPos.refPt.x - center.x);
-            const onSpin = ev => {
-              const cur = clientToGrid(ev.clientX, ev.clientY);
-              const curAng = Math.atan2(cur.cy - center.y, cur.cx - center.x);
-              let deg = ((clockwise ? (baseAng - curAng) : (curAng - baseAng)) * 180) / Math.PI;
-              angle = Math.round(((deg % 360) + 360) % 360);
-              renderRotation();
-            };
-            const onUp = () => {
-              window.removeEventListener('pointermove', onSpin);
-              window.removeEventListener('pointerup', onUp);
-            };
-            window.addEventListener('pointermove', onSpin);
-            window.addEventListener('pointerup', onUp);
-            return;
-          }
-
-          if (mode === 'center') {
-            center = { x: pt.gx, y: pt.gy };
-            renderRotation();
-          } else if (mode === 'draw') {
-            let dragged = false;
-            const startRaw = [{ x: pt.cx, y: pt.cy }];
-            const onMove = ev => {
-              const cur = clientToGrid(ev.clientX, ev.clientY);
-              if (Math.hypot(cur.sx - pt.sx, cur.sy - pt.sy) > 8) {
-                dragged = true;
-                isFreehand = true;
-                startRaw.push({ x: cur.cx, y: cur.cy });
-                origPts = startRaw;
-                renderRotation();
-              }
-            };
-            const onUp = () => {
-              window.removeEventListener('pointermove', onMove);
-              window.removeEventListener('pointerup', onUp);
-              if (!dragged) {
-                if (isFreehand) { origPts = []; isFreehand = false; }
-                origPts.push({ x: pt.gx, y: pt.gy });
-                renderRotation();
-              }
-            };
-            window.addEventListener('pointermove', onMove);
-            window.addEventListener('pointerup', onUp);
-          } else if (mode === 'shape') {
-            let lastG = { x: pt.gx, y: pt.gy };
-            const onMove = ev => {
-              const cur = clientToGrid(ev.clientX, ev.clientY);
-              const dx = cur.gx - lastG.x;
-              const dy = cur.gy - lastG.y;
-              if (dx !== 0 || dy !== 0) {
-                origPts = origPts.map(p => ({ x: p.x + dx, y: p.y + dy }));
-                lastG = { x: cur.gx, y: cur.gy };
-                renderRotation();
-              }
-            };
-            const onUp = () => {
-              window.removeEventListener('pointermove', onMove);
-              window.removeEventListener('pointerup', onUp);
-            };
-            window.addEventListener('pointermove', onMove);
-            window.addEventListener('pointerup', onUp);
-          }
-        });
-
-        rotSlider.addEventListener('input', () => { angle = parseInt(rotSlider.value, 10); renderRotation(); });
-        rotInput.addEventListener('input', () => {
-          const clean = rotInput.value.replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[^0-9]/g, '');
-          if (clean !== '') { angle = Math.max(0, Math.min(360, parseInt(clean, 10))); renderRotation(); }
-        });
-        content.querySelector('#rot-dec').onclick = () => { angle = angle <= 0 ? 359 : angle - 1; renderRotation(); };
-        content.querySelector('#rot-inc').onclick = () => { angle = angle >= 360 ? 1 : angle + 1; renderRotation(); };
-        content.querySelector('#rot-dir').onclick = e => {
-          clockwise = !clockwise;
-          e.target.textContent = clockwise ? '↻ ساعتگرد' : '↺ پادساعتگرد';
-          renderRotation();
-        };
-        content.querySelector('#rot-play').onclick = e => {
-          if (animId) { cancelAnimationFrame(animId); animId = null; e.target.textContent = '▶️'; return; }
-          const target = angle || 90;
-          angle = 0;
-          e.target.textContent = '⏸️';
-          const step = () => {
-            if (angle < target) { angle = Math.min(target, angle + 2); renderRotation(); animId = requestAnimationFrame(step); }
-            else { animId = null; e.target.textContent = '▶️'; }
-          };
-          animId = requestAnimationFrame(step);
-        };
-        content.querySelectorAll('[data-rdeg]').forEach(b => {
-          b.onclick = () => { angle = parseInt(b.dataset.rdeg, 10); renderRotation(); };
-        });
-        content.querySelectorAll('.rmode-btn').forEach(b => {
-          b.onclick = () => {
-            mode = b.dataset.rmode;
-            content.querySelectorAll('.rmode-btn').forEach(x => x.className = 'rmode-btn px-2 py-1 rounded-xl bg-slate-200 text-slate-800 text-[10px] font-extrabold');
-            b.className = 'rmode-btn px-2 py-1 rounded-xl bg-rose-600 text-white text-[10px] font-extrabold';
-            if (mode === 'draw' && !isFreehand && origPts.length >= 3) {
-              origPts = [];
-              renderRotation();
-              showToast('روی تقاطع‌ها بزنید یا انگشتتان را بکشید ✏️');
-            }
-          };
-        });
-        content.querySelector('#rot-clear-pts').onclick = () => { origPts = []; isFreehand = false; renderRotation(); };
-        content.querySelector('#rot-preset-shape').onchange = e => {
-          isFreehand = false;
-          const v = e.target.value;
-          if (v === 'tri') origPts = [{ x: 1, y: 1 }, { x: 4, y: 1 }, { x: 2, y: 4 }];
-          else if (v === 'lshape') origPts = [{ x: 1, y: 1 }, { x: 3, y: 1 }, { x: 3, y: 2 }, { x: 2, y: 2 }, { x: 2, y: 4 }, { x: 1, y: 4 }];
-          else if (v === 'flag') origPts = [{ x: 1, y: 1 }, { x: 1, y: 5 }, { x: 4, y: 4 }, { x: 1, y: 3 }];
-          else if (v === 'quad') origPts = [{ x: 1, y: 1 }, { x: 4, y: 1 }, { x: 5, y: 3 }, { x: 2, y: 4 }];
-          renderRotation();
-        };
-      }
-
-      // ==========================================
-      // ۵. صفحه مختصات تعاملی (مختصات عمودی و اعداد قابل افزایش)
-      // ==========================================
-      function addCoordinatePlane() {
-        const boardRect = boardSurface.getBoundingClientRect();
-        const { content } = createBoardObject({
-          width: Math.min(350, boardRect.width - 16),
-          height: Math.min(430, boardRect.height - 44),
-          title: '📍 صفحه مختصات (عمودی و قابل گسترش)'
-        });
-
-        let fourQuadrants = true;
-        let maxRange = 5;
-        let verticalMode = true;
-        let connectPts = false;
-        let points = [];
-
-        content.innerHTML = `
-          <div class="bg-slate-50 border-b border-slate-200 px-2 py-1 flex items-center justify-between text-[10px]">
-            <div class="flex items-center gap-1">
-              <span class="font-bold text-slate-600">بازه محور:</span>
-              <button id="cp-range-dec" class="w-6 h-6 rounded-lg bg-white border border-slate-300 font-black">−</button>
-              <span id="cp-range-lbl" class="font-black text-blue-800 px-1">±۵</span>
-              <button id="cp-range-inc" class="w-6 h-6 rounded-lg bg-white border border-slate-300 font-black">+</button>
-            </div>
-            <button id="cp-clear" class="px-2 py-1 rounded-lg bg-red-100 text-red-700 font-extrabold">پاک کردن</button>
-          </div>
-
-          <svg id="cp-svg" viewBox="0 0 280 280" class="w-full flex-1 bg-white cursor-pointer" style="touch-action: none;"></svg>
-
-          <div class="bg-slate-50 border-t border-slate-200 px-2 py-1.5 flex items-center justify-between gap-1 text-[10px]">
-            <button id="cp-quad-btn" class="px-2 py-1 rounded-xl bg-indigo-100 text-indigo-900 font-extrabold">۴ ربع / ربع اول</button>
-            <button id="cp-dir-btn" class="px-2 py-1 rounded-xl bg-amber-100 text-amber-900 font-extrabold">نمایش: عمودی</button>
-            <button id="cp-conn-btn" class="px-2 py-1 rounded-xl bg-slate-200 text-slate-800 font-extrabold">وصل نقطه‌ها</button>
-          </div>
-        `;
-
-        const svg = content.querySelector('#cp-svg');
-
-        function renderCoords() {
-          content.querySelector('#cp-range-lbl').textContent = fourQuadrants ? `±${toFa(maxRange)}` : `۰ تا ${toFa(maxRange)}`;
-          const pad = 24;
-          const span = 280 - pad * 2;
-          const minVal = fourQuadrants ? -maxRange : 0;
-          const totalSteps = maxRange - minVal;
-          const stepPx = span / totalSteps;
-          const toSx = x => pad + (x - minVal) * stepPx;
-          const toSy = y => (280 - pad) - (y - minVal) * stepPx;
-
-          let html = '';
-          const fontSize = maxRange > 10 ? 6.5 : 8;
-
-          for (let v = minVal; v <= maxRange; v++) {
-            const sx = toSx(v);
-            const sy = toSy(v);
-            const isZero = v === 0;
-            html += `<line x1="${sx}" y1="${pad}" x2="${sx}" y2="${280 - pad}" stroke="${isZero ? '#0f172a' : '#e2e8f0'}" stroke-width="${isZero ? 1.8 : 1}" />`;
-            html += `<line x1="${pad}" y1="${sy}" x2="${280 - pad}" y2="${sy}" stroke="${isZero ? '#0f172a' : '#e2e8f0'}" stroke-width="${isZero ? 1.8 : 1}" />`;
-
-            if (!isZero || !fourQuadrants) {
-              const axisY = fourQuadrants ? toSy(0) + 10 : 280 - pad + 11;
-              const axisX = fourQuadrants ? toSx(0) - 8 : pad - 8;
-              html += `<text x="${sx}" y="${axisY}" text-anchor="middle" font-size="${fontSize}" font-weight="800" fill="#475569">${toFa(v)}</text>`;
-              if (!isZero) html += `<text x="${axisX}" y="${sy + 3}" text-anchor="end" font-size="${fontSize}" font-weight="800" fill="#475569">${toFa(v)}</text>`;
-            }
-          }
-
-          if (connectPts && points.length > 1) {
-            const poly = points.map(p => `${toSx(p.x)},${toSy(p.y)}`).join(' ');
-            html += `<polygon points="${poly}" fill="rgba(37,99,235,0.16)" stroke="#2563eb" stroke-width="2" />`;
-          }
-
-          if (points.length > 0) {
-            const last = points[points.length - 1];
-            const ox = toSx(0), oy = toSy(0);
-            const lx = toSx(last.x), ly = toSy(last.y);
-            html += `
-              <line x1="${lx}" y1="${ly}" x2="${lx}" y2="${oy}" stroke="#f59e0b" stroke-width="1.4" stroke-dasharray="3 2" />
-              <line x1="${lx}" y1="${ly}" x2="${ox}" y2="${ly}" stroke="#f59e0b" stroke-width="1.4" stroke-dasharray="3 2" />
-            `;
-          }
-
-          points.forEach(p => {
-            const px = toSx(p.x), py = toSy(p.y);
-            html += `<circle cx="${px}" cy="${py}" r="4.5" fill="#dc2626" stroke="#ffffff" stroke-width="1.5" />`;
-            if (verticalMode) {
-              html += `
-                <g transform="translate(${px + 7}, ${py - 18})">
-                  <rect x="0" y="0" width="22" height="26" rx="4" fill="rgba(255,255,255,0.92)" stroke="#2563eb" stroke-width="1.2" />
-                  <text x="11" y="10.5" text-anchor="middle" font-size="8.5" font-weight="900" fill="#1e3a8a" dir="ltr">${p.x}</text>
-                  <text x="11" y="21.5" text-anchor="middle" font-size="8.5" font-weight="900" fill="#b91c1c" dir="ltr">${p.y}</text>
-                </g>
-              `;
-            } else {
-              html += `
-                <rect x="${px + 6}" y="${py - 14}" width="34" height="14" rx="4" fill="rgba(255,255,255,0.92)" stroke="#2563eb" stroke-width="1" />
-                <text x="${px + 23}" y="${py - 4}" text-anchor="middle" font-size="8.5" font-weight="900" fill="#1e3a8a" dir="ltr">(${p.x}, ${p.y})</text>
-              `;
-            }
-          });
-
-          svg.innerHTML = html;
-        }
-        renderCoords();
-
-        svg.addEventListener('pointerdown', e => {
-          e.preventDefault();
-          const r = svg.getBoundingClientRect();
-          const sx = ((e.clientX - r.left) / r.width) * 280;
-          const sy = ((e.clientY - r.top) / r.height) * 280;
-          const pad = 24;
-          const span = 280 - pad * 2;
-          const minVal = fourQuadrants ? -maxRange : 0;
-          const stepPx = span / (maxRange - minVal);
-          const gx = Math.max(minVal, Math.min(maxRange, Math.round((sx - pad) / stepPx + minVal)));
-          const gy = Math.max(minVal, Math.min(maxRange, Math.round(((280 - pad) - sy) / stepPx + minVal)));
-
-          const existingIdx = points.findIndex(p => p.x === gx && p.y === gy);
-          if (existingIdx !== -1) points.splice(existingIdx, 1);
-          else points.push({ x: gx, y: gy });
-          renderCoords();
-        });
-
-        content.querySelector('#cp-range-inc').onclick = () => {
-          const limit = fourQuadrants ? 15 : 20;
-          if (maxRange < limit) { maxRange++; renderCoords(); }
-        };
-        content.querySelector('#cp-range-dec').onclick = () => {
-          const minL = fourQuadrants ? 3 : 4;
-          if (maxRange > minL) { maxRange--; renderCoords(); }
-        };
-        content.querySelector('#cp-quad-btn').onclick = () => {
-          fourQuadrants = !fourQuadrants;
-          maxRange = fourQuadrants ? 5 : 8;
-          points = [];
-          renderCoords();
-        };
-        content.querySelector('#cp-dir-btn').onclick = e => {
-          verticalMode = !verticalMode;
-          e.target.textContent = verticalMode ? 'نمایش: عمودی' : 'نمایش: افقی';
-          renderCoords();
-        };
-        content.querySelector('#cp-conn-btn').onclick = () => { connectPts = !connectPts; renderCoords(); };
-        content.querySelector('#cp-clear').onclick = () => { points = []; renderCoords(); };
-      }
-
-      // ==========================================
-      // ۶. جدول ارزش مکانی اعشاری + شکل (یکان، دهم، صدم و هزارم)
-      // ==========================================
-      function addDecimalPlaceValue() {
-        const boardRect = boardSurface.getBoundingClientRect();
-        const { content } = createBoardObject({
-          width: Math.min(380, boardRect.width - 14),
-          height: Math.min(430, boardRect.height - 44),
-          title: '🔢 ارزش مکانی اعشاری + شکل هزارم'
-        });
-
-        let digits = [0, 1, 2, 3, 4, 5];
-
-        content.innerHTML = `
-          <div class="bg-slate-50 border-b border-slate-200 px-2 py-1.5 flex items-center justify-between gap-1">
-            <span class="text-[10.5px] font-extrabold text-slate-700">عدد اعشاری:</span>
-            <div class="flex items-center gap-1" dir="ltr">
-              <input id="dec-num-inp" type="text" value="12.345" class="w-24 px-2 py-0.5 rounded-lg border border-slate-300 text-center text-xs font-black bg-white" />
-              <button id="dec-apply-btn" class="px-2 py-0.5 rounded-lg bg-emerald-600 text-white text-xs font-black">✓</button>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-6 gap-1 p-2 bg-white border-b border-slate-100 text-center">
-            ${['صدگان','دهگان','یکان','دهم','صدم','هزارم'].map((lbl, idx) => `
-              <div class="flex flex-col items-center rounded-xl p-1 ${idx === 2 ? 'bg-blue-50 border border-blue-200' : idx === 3 ? 'bg-emerald-50 border border-emerald-200' : idx === 4 ? 'bg-amber-50 border border-amber-200' : idx === 5 ? 'bg-rose-50 border border-rose-200' : 'bg-slate-50 border border-slate-200'}">
-                <span class="text-[9px] font-black text-slate-700 mb-0.5">${lbl}</span>
-                <button data-dinc="${idx}" class="w-6 h-5 rounded bg-white border text-xs font-black">+</button>
-                <span id="dval-${idx}" class="text-sm font-black my-0.5">${toFa(digits[idx])}</span>
-                <button data-ddec="${idx}" class="w-6 h-5 rounded bg-white border text-xs font-black">−</button>
-              </div>
-            `).join('')}
-          </div>
-
-          <div id="dec-visual-area" class="flex-1 overflow-y-auto p-2 bg-slate-50 flex flex-col gap-2"></div>
-        `;
-
-        const visArea = content.querySelector('#dec-visual-area');
-        const numInp = content.querySelector('#dec-num-inp');
-
-        function renderDecimalVisual() {
-          digits.forEach((v, i) => content.querySelector(`#dval-${i}`).textContent = toFa(v));
-          const intPart = digits[0] * 100 + digits[1] * 10 + digits[2];
-          const tenths = digits[3];
-          const hundredths = digits[4];
-          const thousandths = digits[5];
-          if (document.activeElement !== numInp) {
-            numInp.value = `${intPart}.${tenths}${hundredths}${thousandths}`;
-          }
-
-          const showOnes = Math.min(digits[2], 6);
-          let onesHtml = '';
-          for (let i = 0; i < showOnes; i++) {
-            onesHtml += `<div class="w-11 h-11 rounded bg-blue-500 border border-blue-700 flex items-center justify-center text-white text-[9px] font-black shadow-xs">۱ واحد</div>`;
-          }
-          if (digits[2] > 6) {
-            onesHtml += `<span class="text-[10px] font-black text-blue-800">+ ${toFa(digits[2] - 6)} واحد دیگر</span>`;
-          }
-
-          let grid100 = '<div class="grid grid-cols-10 w-24 h-24 border border-slate-500 bg-white flex-shrink-0">';
-          const totalFilled100 = tenths * 10 + hundredths;
-          for (let c = 0; c < 10; c++) {
-            for (let r = 0; r < 10; r++) {
-              const cellIdx = r * 10 + c;
-              let bg = 'bg-white';
-              if (cellIdx < tenths * 10) bg = 'bg-emerald-500';
-              else if (cellIdx < totalFilled100) bg = 'bg-amber-400';
-              grid100 += `<div class="border-[0.5px] border-slate-300 ${bg}"></div>`;
-            }
-          }
-          grid100 += '</div>';
-
-          let grid1000 = '<div class="flex flex-col items-center bg-rose-50/80 border border-dashed border-rose-400 rounded-xl p-1.5">';
-          grid1000 += `<span class="text-[9px] font-black text-rose-900 mb-1">بزرگ‌نمایی ۱ صدم = ۱۰ هزارم (${toFa(thousandths)} هزارم)</span>`;
-          grid1000 += '<div class="grid grid-cols-5 grid-rows-2 w-24 h-10 border border-rose-500 bg-white">';
-          for (let k = 0; k < 10; k++) {
-            const kBg = k < thousandths ? 'bg-rose-600' : 'bg-white';
-            grid1000 += `<div class="border-[0.5px] border-rose-300 ${kBg}"></div>`;
-          }
-          grid1000 += '</div></div>';
-
-          visArea.innerHTML = `
-            <div class="flex flex-wrap items-center gap-1.5">
-              ${onesHtml || '<span class="text-[10px] text-slate-400 font-bold">بدون یکان کامل</span>'}
-            </div>
-            <div class="flex items-center justify-around gap-2 pt-1">
-              <div class="flex flex-col items-center">
-                ${grid100}
-                <div class="flex gap-2 mt-1 text-[9px] font-extrabold">
-                  <span class="text-emerald-700">🟩 دهم: ${toFa(tenths)}</span>
-                  <span class="text-amber-700">🟧 صدم: ${toFa(hundredths)}</span>
-                </div>
-              </div>
-              ${grid1000}
-            </div>
-          `;
-        }
-        renderDecimalVisual();
-
-        content.querySelectorAll('[data-dinc]').forEach(b => {
-          b.onclick = () => { const i = parseInt(b.dataset.dinc, 10); digits[i] = (digits[i] + 1) % 10; renderDecimalVisual(); };
-        });
-        content.querySelectorAll('[data-ddec]').forEach(b => {
-          b.onclick = () => { const i = parseInt(b.dataset.ddec, 10); digits[i] = (digits[i] + 9) % 10; renderDecimalVisual(); };
-        });
-        content.querySelector('#dec-apply-btn').onclick = () => {
-          const raw = numInp.value.replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[^0-9.]/g, '');
-          const parts = raw.split('.');
-          const whole = Math.min(999, parseInt(parts[0] || '0', 10) || 0);
-          const frac = (parts[1] || '').padEnd(3, '0');
-          digits = [
-            Math.floor(whole / 100) % 10,
-            Math.floor(whole / 10) % 10,
-            whole % 10,
-            parseInt(frac[0] || '0', 10) || 0,
-            parseInt(frac[1] || '0', 10) || 0,
-            parseInt(frac[2] || '0', 10) || 0
-          ];
-          renderDecimalVisual();
-        };
-      }
-
-      // ==========================================
-      // ۷. گسترده احجام هندسی (با دکمه گسترده کن / جمع کن)
-      // ==========================================
-      function addGeometricNets() {
-        const { content } = createBoardObject({ width: 310, height: 320, title: '📦 گسترده احجام هندسی' });
-        let shapeType = 'cube';
-        let unfolded = false;
-
-        content.innerHTML = `
-          <div class="bg-slate-50 border-b border-slate-200 px-2 py-1.5 flex items-center justify-between gap-1">
-            <select id="net-shape-sel" class="rounded-xl border border-slate-300 bg-white px-2 py-1 text-xs font-extrabold">
-              <option value="cube">مکعب</option>
-              <option value="cylinder">استوانه</option>
-              <option value="cone">مخروط</option>
-              <option value="pyramid">هرم مربع‌القاعده</option>
-            </select>
-            <button id="net-toggle-btn" class="px-3 py-1 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-black shadow-sm active:scale-95">
-              🗺️ گسترده کن
-            </button>
-          </div>
-          <svg id="net-svg" viewBox="0 0 240 210" class="w-full flex-1 bg-white"></svg>
-        `;
-
-        const svg = content.querySelector('#net-svg');
-        const toggleBtn = content.querySelector('#net-toggle-btn');
-
-        function renderNet() {
-          toggleBtn.textContent = unfolded ? '📦 جمع کن' : '🗺️ گسترده کن';
-          let html = '';
-          if (shapeType === 'cube') {
-            if (!unfolded) {
-              html = `
-                <polygon points="75,65 135,45 185,65 125,85" fill="#c4b5fd" stroke="#5b21b6" stroke-width="2" />
-                <polygon points="75,65 125,85 125,155 75,135" fill="#a78bfa" stroke="#5b21b6" stroke-width="2" />
-                <polygon points="125,85 185,65 185,135 125,155" fill="#8b5cf6" stroke="#5b21b6" stroke-width="2" />
-              `;
-            } else {
-              [[95,20],[95,60],[95,100],[95,140],[55,60],[135,60]].forEach(([x,y]) => {
-                html += `<rect x="${x}" y="${y}" width="40" height="40" fill="#ddd6fe" stroke="#5b21b6" stroke-width="2" />`;
-              });
-            }
-          } else if (shapeType === 'cylinder') {
-            if (!unfolded) {
-              html = `
-                <rect x="80" y="55" width="80" height="100" fill="#bae6fd" stroke="#0369a1" stroke-width="2" />
-                <ellipse cx="120" cy="55" rx="40" ry="14" fill="#7dd3fc" stroke="#0369a1" stroke-width="2" />
-                <ellipse cx="120" cy="155" rx="40" ry="14" fill="#38bdf8" stroke="#0369a1" stroke-width="2" />
-              `;
-            } else {
-              html = `
-                <circle cx="120" cy="34" r="22" fill="#7dd3fc" stroke="#0369a1" stroke-width="2" />
-                <rect x="50" y="60" width="140" height="85" fill="#bae6fd" stroke="#0369a1" stroke-width="2" />
-                <circle cx="120" cy="171" r="22" fill="#7dd3fc" stroke="#0369a1" stroke-width="2" />
-              `;
-            }
-          } else if (shapeType === 'cone') {
-            if (!unfolded) {
-              html = `
-                <polygon points="120,35 75,150 165,150" fill="#fed7aa" stroke="#c2410c" stroke-width="2" />
-                <ellipse cx="120" cy="150" rx="45" ry="13" fill="#fdba74" stroke="#c2410c" stroke-width="2" />
-              `;
-            } else {
-              html = `
-                <path d="M120,30 L60,120 A75,75 0 0,0 180,120 Z" fill="#fed7aa" stroke="#c2410c" stroke-width="2" />
-                <circle cx="120" cy="162" r="26" fill="#fdba74" stroke="#c2410c" stroke-width="2" />
-              `;
-            }
-          } else if (shapeType === 'pyramid') {
-            if (!unfolded) {
-              html = `
-                <polygon points="120,35 65,145 135,160" fill="#fde68a" stroke="#b45309" stroke-width="2" />
-                <polygon points="120,35 135,160 180,130" fill="#fcd34d" stroke="#b45309" stroke-width="2" />
-              `;
-            } else {
-              html = `
-                <rect x="95" y="80" width="50" height="50" fill="#fcd34d" stroke="#b45309" stroke-width="2" />
-                <polygon points="95,80 145,80 120,30" fill="#fde68a" stroke="#b45309" stroke-width="2" />
-                <polygon points="95,130 145,130 120,180" fill="#fde68a" stroke="#b45309" stroke-width="2" />
-                <polygon points="95,80 95,130 45,105" fill="#fde68a" stroke="#b45309" stroke-width="2" />
-                <polygon points="145,80 145,130 195,105" fill="#fde68a" stroke="#b45309" stroke-width="2" />
-              `;
-            }
-          }
-          svg.innerHTML = html;
-        }
-        renderNet();
-        toggleBtn.onclick = () => { unfolded = !unfolded; renderNet(); };
-        content.querySelector('#net-shape-sel').onchange = e => { shapeType = e.target.value; unfolded = false; renderNet(); };
-      }
-
-      // ==========================================
-      // ۸. سایر ابزارهای علوم و ریاضی
-      // ==========================================
-      function addScienceOrMathTool(type) {
-        if (type === 'periodic') return addPeriodicTable();
-        if (type === 'rotation') return addRotationTool();
-        if (type === 'coords') return addCoordinatePlane();
-        if (type === 'decimal') return addDecimalPlaceValue();
-        if (type === 'nets') return addGeometricNets();
-
-        if (type === 'circuit') {
-          const { content } = createBoardObject({ width: 280, height: 230, title: '💡 مدار الکتریکی ساده' });
-          let closed = false;
-          content.innerHTML = `
-            <div class="flex-1 flex flex-col items-center justify-center p-2 bg-slate-900 text-white">
-              <div id="bulb-icon" class="text-5xl transition-all duration-300 opacity-40">💡</div>
-              <div id="circ-status" class="text-xs font-extrabold text-slate-300 mt-1">کلید باز است (جریان قطع)</div>
-              <button id="circ-sw" class="mt-3 px-4 py-1.5 rounded-xl bg-amber-500 text-slate-950 font-black text-xs active:scale-95">🔌 وصل کردن کلید</button>
-            </div>
-          `;
-          content.querySelector('#circ-sw').onclick = e => {
-            closed = !closed;
-            content.querySelector('#bulb-icon').className = closed ? 'text-5xl transition-all duration-300 drop-shadow-[0_0_24px_rgba(250,204,21,0.95)] scale-110' : 'text-5xl transition-all duration-300 opacity-40';
-            content.querySelector('#circ-status').textContent = closed ? 'کلید بسته است (لامپ روشن شد ⚡)' : 'کلید باز است (جریان قطع)';
-            e.target.textContent = closed ? '🔌 قطع کردن کلید' : '🔌 وصل کردن کلید';
-          };
-        } else if (type === 'thermometer') {
-          const { content } = createBoardObject({ width: 250, height: 270, title: '🌡️ دماسنج تعاملی' });
-          content.innerHTML = `
-            <div class="flex-1 p-3 flex flex-col items-center justify-between">
-              <div id="th-val" class="text-xl font-black text-rose-600">۲۵ °C (۷۷ °F)</div>
-              <div class="w-8 h-32 rounded-full bg-slate-200 border-2 border-slate-400 p-1 flex items-end justify-center">
-                <div id="th-bar" class="w-full rounded-full bg-rose-600 transition-all" style="height: 45%;"></div>
-              </div>
-              <input id="th-sl" type="range" min="-20" max="110" value="25" class="w-full accent-rose-600" />
-            </div>
-          `;
-          const sl = content.querySelector('#th-sl');
-          sl.oninput = () => {
-            const c = parseInt(sl.value, 10);
-            const f = Math.round((c * 9) / 5 + 32);
-            content.querySelector('#th-val').textContent = `${toFa(c)} °C (${toFa(f)} °F)`;
-            content.querySelector('#th-bar').style.height = Math.max(8, ((c + 20) / 130) * 100) + '%';
-          };
-        } else if (type === 'magnet') {
-          const { content } = createBoardObject({ width: 290, height: 200, title: '🧲 آهنربا (جاذبه و دافعه)' });
-          let flipped = false;
-          content.innerHTML = `
-            <div class="flex-1 flex flex-col items-center justify-center gap-3 p-3">
-              <div class="flex items-center gap-3">
-                <div class="flex rounded-lg overflow-hidden font-black text-white text-xs shadow">
-                  <span class="bg-red-600 px-3 py-2">N</span>
-                  <span class="bg-blue-600 px-3 py-2">S</span>
-                </div>
-                <span id="mag-arrow" class="text-xl font-black text-emerald-600">⇄ جاذبه</span>
-                <div id="mag-r" class="flex rounded-lg overflow-hidden font-black text-white text-xs shadow">
-                  <span class="bg-red-600 px-3 py-2">N</span>
-                  <span class="bg-blue-600 px-3 py-2">S</span>
-                </div>
-              </div>
-              <button id="mag-flip" class="px-3 py-1.5 rounded-xl bg-slate-800 text-white text-xs font-extrabold">🔄 چرخش قطب آهنربای دوم</button>
-            </div>
-          `;
-          content.querySelector('#mag-flip').onclick = () => {
-            flipped = !flipped;
-            const magR = content.querySelector('#mag-r');
-            const arr = content.querySelector('#mag-arrow');
-            if (flipped) {
-              magR.innerHTML = '<span class="bg-blue-600 px-3 py-2">S</span><span class="bg-red-600 px-3 py-2">N</span>';
-              arr.textContent = '← → دافعه';
-              arr.className = 'text-lg font-black text-rose-600';
-            } else {
-              magR.innerHTML = '<span class="bg-red-600 px-3 py-2">N</span><span class="bg-blue-600 px-3 py-2">S</span>';
-              arr.textContent = '⇄ جاذبه';
-              arr.className = 'text-xl font-black text-emerald-600';
-            }
-          };
-        } else if (type === 'watercycle') {
-          const { content } = createBoardObject({ width: 300, height: 230, title: '🌧️ چرخه آب در طبیعت' });
-          content.innerHTML = `
-            <div class="flex-1 p-3 bg-gradient-to-b from-sky-100 to-blue-200 flex flex-col justify-between text-center">
-              <div class="flex justify-between items-center text-2xl"><span>☀️ تابش</span><span>☁️ میعان</span></div>
-              <div class="text-sm font-black text-sky-950">۱. تبخیر ⬆️ ➔ ۲. تشکیل ابر ☁️ ➔ ۳. بارش 🌧️ ➔ ۴. بازگشت به دریا 🌊</div>
-              <div class="text-2xl">⛰️ 🌲 🌊</div>
-            </div>
-          `;
-        } else if (type === 'plant') {
-          const { content } = createBoardObject({ width: 290, height: 210, title: '🌱 مراحل رشد گیاه' });
-          const stages = ['🌰 ۱. دانه در خاک', '🌱 ۲. جوانه‌زنی', '🌿 ۳. رشد ساقه و برگ', '🌻 ۴. گل‌دهی و میوه'];
-          let st = 0;
-          content.innerHTML = `
-            <div class="flex-1 p-3 flex flex-col items-center justify-center gap-3">
-              <div id="pl-txt" class="text-2xl font-black text-emerald-800">${stages[0]}</div>
-              <button id="pl-next" class="px-4 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">مرحله بعدی رشد ➡️</button>
-            </div>
-          `;
-          content.querySelector('#pl-next').onclick = () => {
-            st = (st + 1) % stages.length;
-            content.querySelector('#pl-txt').textContent = stages[st];
-          };
-        } else if (type === 'ruler') {
-          const { content } = createBoardObject({ width: 320, height: 110, title: '📏 خط‌کش آموزشی (سانتی‌متر)' });
-          let ticks = '';
-          for (let i = 0; i <= 15; i++) {
-            const x = 10 + i * 19;
-            ticks += `<line x1="${x}" y1="0" x2="${x}" y2="22" stroke="#0f172a" stroke-width="1.5" /><text x="${x}" y="34" text-anchor="middle" font-size="9" font-weight="900">${toFa(i)}</text>`;
-          }
-          content.innerHTML = `<svg viewBox="0 0 305 45" class="w-full flex-1 bg-amber-200/90">${ticks}</svg>`;
-        } else if (type === 'clock') {
-          const { content } = createBoardObject({ width: 250, height: 270, title: '🕒 ساعت آموزشی' });
-          let mins = 180;
-          content.innerHTML = `
-            <div class="flex-1 p-2 flex flex-col items-center justify-between">
-              <svg id="clk-svg" viewBox="0 0 160 160" class="w-36 h-36"></svg>
-              <div id="clk-dig" class="text-base font-black text-blue-900">۰۳:۰۰</div>
-              <div class="flex gap-1.5">
-                <button id="clk-m5" class="px-2 py-1 rounded-lg bg-slate-100 text-xs font-extrabold">+۵ دقیقه</button>
-                <button id="clk-h1" class="px-2 py-1 rounded-lg bg-slate-100 text-xs font-extrabold">+۱ ساعت</button>
-              </div>
-            </div>
-          `;
-          const svg = content.querySelector('#clk-svg');
-          function drawClk() {
-            const h = Math.floor((mins / 60) % 12) || 12;
-            const m = mins % 60;
-            content.querySelector('#clk-dig').textContent = toFa(`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`);
-            const mAng = (m / 60) * Math.PI * 2 - Math.PI / 2;
-            const hAng = (((h % 12) + m / 60) / 12) * Math.PI * 2 - Math.PI / 2;
-            let nums = '';
-            for (let n = 1; n <= 12; n++) {
-              const a = (n / 12) * Math.PI * 2 - Math.PI / 2;
-              nums += `<text x="${80 + 58 * Math.cos(a)}" y="${84 + 58 * Math.sin(a)}" text-anchor="middle" font-size="11" font-weight="900">${toFa(n)}</text>`;
-            }
-            svg.innerHTML = `
-              <circle cx="80" cy="80" r="72" fill="#ffffff" stroke="#1e3a8a" stroke-width="3" />
-              ${nums}
-              <line x1="80" y1="80" x2="${80 + 36 * Math.cos(hAng)}" y2="${80 + 36 * Math.sin(hAng)}" stroke="#0f172a" stroke-width="4" stroke-linecap="round" />
-              <line x1="80" y1="80" x2="${80 + 52 * Math.cos(mAng)}" y2="${80 + 52 * Math.sin(mAng)}" stroke="#dc2626" stroke-width="2.5" stroke-linecap="round" />
-              <circle cx="80" cy="80" r="4" fill="#1e3a8a" />
-            `;
-          }
-          drawClk();
-          content.querySelector('#clk-m5').onclick = () => { mins += 5; drawClk(); };
-          content.querySelector('#clk-h1').onclick = () => { mins += 60; drawClk(); };
-        } else if (type === 'abacus') {
-          const { content } = createBoardObject({ width: 280, height: 220, title: '🧮 چرتکه آموزشی' });
-          const vals = [2, 4, 7];
-          content.innerHTML = `
-            <div class="flex-1 p-3 flex justify-around items-end bg-amber-50">
-              ${['صدگان','دهگان','یکان'].map((lbl, idx) => `
-                <div class="flex flex-col items-center gap-1">
-                  <div id="ab-col-${idx}" class="w-10 h-28 border-b-4 border-amber-900 flex flex-col-reverse items-center gap-0.5 cursor-pointer"></div>
-                  <span class="text-[10px] font-black">${lbl}</span>
-                </div>
-              `).join('')}
-            </div>
-          `;
-          function drawAb() {
-            vals.forEach((v, idx) => {
-              const col = content.querySelector(`#ab-col-${idx}`);
-              col.innerHTML = Array.from({ length: v }, () => `<div class="w-8 h-2.5 rounded-full bg-rose-600"></div>`).join('');
-              col.onclick = () => { vals[idx] = (vals[idx] + 1) % 10; drawAb(); };
-            });
-          }
-          drawAb();
-        } else if (type === 'funcgraph') {
-          const { content } = createBoardObject({ width: 300, height: 280, title: '📈 نمودار تابع (متوسطه)' });
-          content.innerHTML = `
-            <div class="bg-slate-50 px-2 py-1 border-b flex items-center justify-between text-xs">
-              <span class="font-black">تابع:</span>
-              <select id="fn-sel" dir="ltr" class="rounded-lg border px-2 py-0.5 font-black bg-white">
-                <option value="x2">y = x²</option>
-                <option value="sin">y = sin(x)</option>
-                <option value="abs">y = |x|</option>
-                <option value="lin">y = 2x + 1</option>
-              </select>
-            </div>
-            <svg id="fn-svg" viewBox="0 0 220 200" class="w-full flex-1 bg-white"></svg>
-          `;
-          const svg = content.querySelector('#fn-svg');
-          function drawFn(kind) {
-            let pts = '';
-            for (let px = 10; px <= 210; px += 2) {
-              const x = (px - 110) / 20;
-              let y = 0;
-              if (kind === 'x2') y = x * x * 0.6;
-              else if (kind === 'sin') y = Math.sin(x) * 2.5;
-              else if (kind === 'abs') y = Math.abs(x);
-              else if (kind === 'lin') y = 2 * x + 1;
-              const py = 110 - y * 20;
-              if (py >= 5 && py <= 195) pts += `${px},${py.toFixed(1)} `;
-            }
-            svg.innerHTML = `
-              <line x1="110" y1="5" x2="110" y2="195" stroke="#64748b" stroke-width="1.5" />
-              <line x1="5" y1="110" x2="215" y2="110" stroke="#64748b" stroke-width="1.5" />
-              <polyline points="${pts}" fill="none" stroke="#7c3aed" stroke-width="2.5" />
-            `;
-          }
-          drawFn('x2');
-          content.querySelector('#fn-sel').onchange = e => drawFn(e.target.value);
-        } else if (type === 'protractor') {
-          // نقاله شفاف و چرخان (۰ تا ۱۸۰ درجه)
-          const { el, content } = createBoardObject({ width: 320, height: 220, title: '📐 نقاله شفاف (قابل چرخش)' });
-          el.classList.remove('bg-white');
-          el.style.backgroundColor = 'rgba(255,255,255,0.35)';
-          el.style.backdropFilter = 'blur(1px)';
-          let rotDeg = 0;
-          content.innerHTML = `
-            <div class="flex-1 flex items-center justify-center overflow-hidden p-1">
-              <svg id="prot-svg" viewBox="0 0 260 145" class="w-full h-full transition-transform duration-100"></svg>
-            </div>
-            <div class="bg-white/90 border-t border-slate-200 px-2 py-1 flex items-center gap-2 text-[10px]">
-              <span class="font-black text-slate-700">چرخش:</span>
-              <input id="prot-rot" type="range" min="-180" max="180" value="0" class="flex-1 accent-cyan-600" />
-              <span id="prot-deg-lbl" class="font-black text-cyan-800 w-9 text-center">۰°</span>
-            </div>
-          `;
-          const svg = content.querySelector('#prot-svg');
-          let marks = '';
-          for (let deg = 0; deg <= 180; deg += 5) {
-            const rad = (deg * Math.PI) / 180;
-            const isMajor = deg % 10 === 0;
-            const rOuter = 116;
-            const rInner = isMajor ? 102 : 109;
-            const x1 = 130 + rOuter * Math.cos(rad), y1 = 130 - rOuter * Math.sin(rad);
-            const x2 = 130 + rInner * Math.cos(rad), y2 = 130 - rInner * Math.sin(rad);
-            marks += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#0f172a" stroke-width="${isMajor ? 1.4 : 0.8}" />`;
-            if (deg % 20 === 0) {
-              const tx = 130 + 89 * Math.cos(rad), ty = 130 - 89 * Math.sin(rad) + 3;
-              marks += `<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="middle" font-size="7.5" font-weight="900" fill="#0369a1">${toFa(deg)}</text>`;
-            }
-          }
-          svg.innerHTML = `
-            <path d="M14,130 A116,116 0 0,1 246,130 Z" fill="rgba(186,230,253,0.45)" stroke="#0284c7" stroke-width="2" />
-            <path d="M56,130 A74,74 0 0,1 204,130 Z" fill="rgba(255,255,255,0.28)" stroke="#38bdf8" stroke-width="1" stroke-dasharray="3 2" />
-            <line x1="14" y1="130" x2="246" y2="130" stroke="#0f172a" stroke-width="1.8" />
-            <circle cx="130" cy="130" r="3.5" fill="#dc2626" />
-            ${marks}
-          `;
-          content.querySelector('#prot-rot').oninput = e => {
-            rotDeg = parseInt(e.target.value, 10);
-            svg.style.transform = `rotate(${rotDeg}deg)`;
-            content.querySelector('#prot-deg-lbl').textContent = toFa(rotDeg) + '°';
-          };
-        } else if (type === 'setsquare') {
-          // گونیا شفاف (۳۰-۶۰-۹۰ درجه) با قابلیت چرخش
-          const { el, content } = createBoardObject({ width: 280, height: 240, title: '🔺 گونیا شفاف (قائم‌الزاویه)' });
-          el.classList.remove('bg-white');
-          el.style.backgroundColor = 'rgba(255,255,255,0.32)';
-          content.innerHTML = `
-            <div class="flex-1 flex items-center justify-center overflow-hidden p-1">
-              <svg id="sq-svg" viewBox="0 0 220 180" class="w-full h-full transition-transform duration-100">
-                <polygon points="20,160 200,160 20,25" fill="rgba(153,246,228,0.48)" stroke="#0f766e" stroke-width="2.5" />
-                <polygon points="44,142 145,142 44,68" fill="rgba(255,255,255,0.35)" stroke="#0f766e" stroke-width="1.2" />
-                <rect x="20" y="146" width="14" height="14" fill="none" stroke="#dc2626" stroke-width="1.8" />
-                <text x="38" y="156" font-size="9" font-weight="900" fill="#dc2626">۹۰°</text>
-                <text x="168" y="154" font-size="9" font-weight="900" fill="#0f766e">۳۰°</text>
-                <text x="27" y="54" font-size="9" font-weight="900" fill="#0f766e">۶۰°</text>
-              </svg>
-            </div>
-            <div class="bg-white/90 border-t border-slate-200 px-2 py-1 flex items-center gap-2 text-[10px]">
-              <span class="font-black text-slate-700">چرخش:</span>
-              <input id="sq-rot" type="range" min="-180" max="180" value="0" class="flex-1 accent-teal-600" />
-              <span id="sq-deg-lbl" class="font-black text-teal-800 w-9 text-center">۰°</span>
-            </div>
-          `;
-          const svg = content.querySelector('#sq-svg');
-          content.querySelector('#sq-rot').oninput = e => {
-            const d = parseInt(e.target.value, 10);
-            svg.style.transform = `rotate(${d}deg)`;
-            content.querySelector('#sq-deg-lbl').textContent = toFa(d) + '°';
-          };
-        } else if (type === 'compass') {
-          // پرگار دایره‌کش تعاملی روی تخته
-          const { content } = createBoardObject({ width: 290, height: 310, title: '🧭 پرگار آموزشی (شعاع و دایره)' });
-          let rCm = 4;
-          content.innerHTML = `
-            <div class="bg-slate-50 border-b border-slate-200 px-2 py-1 flex items-center justify-between text-[10.5px]">
-              <span id="cmp-info" class="font-black text-fuchsia-900">شعاع: ۴ سانتی‌متر | قطر: ۸</span>
-              <button id="cmp-stamp" class="px-2 py-0.5 rounded-lg bg-fuchsia-600 text-white font-black active:scale-95">رسم روی تخته</button>
-            </div>
-            <svg id="cmp-svg" viewBox="0 0 220 200" class="w-full flex-1 bg-white"></svg>
-            <div class="bg-slate-50 border-t border-slate-200 px-2 py-1.5 flex items-center gap-2 text-[10px]">
-              <span class="font-black">تنظیم شعاع:</span>
-              <input id="cmp-sl" type="range" min="1" max="8" step="0.5" value="4" class="flex-1 accent-fuchsia-600" />
-            </div>
-          `;
-          const svg = content.querySelector('#cmp-svg');
-          function drawCompass() {
-            const pxR = rCm * 10.5;
-            content.querySelector('#cmp-info').textContent = `شعاع: ${toFa(rCm)} | قطر: ${toFa(rCm * 2)} | محیط ≈ ${toFa((2 * 3.14 * rCm).toFixed(1))}`;
-            svg.innerHTML = `
-              <circle cx="110" cy="105" r="${pxR}" fill="rgba(217,70,239,0.1)" stroke="#a21caf" stroke-width="2.2" />
-              <line x1="110" y1="105" x2="${110 + pxR}" y2="105" stroke="#dc2626" stroke-width="2" stroke-dasharray="3 2" />
-              <circle cx="110" cy="105" r="3.5" fill="#dc2626" />
-              <text x="${110 + pxR / 2}" y="99" text-anchor="middle" font-size="10" font-weight="900" fill="#dc2626">r = ${toFa(rCm)}</text>
-              <line x1="110" y1="25" x2="110" y2="105" stroke="#334155" stroke-width="3" stroke-linecap="round" />
-              <line x1="110" y1="25" x2="${110 + pxR}" y2="105" stroke="#475569" stroke-width="3" stroke-linecap="round" />
-              <circle cx="110" cy="25" r="6" fill="#0f172a" />
-            `;
-          }
-          drawCompass();
-          content.querySelector('#cmp-sl').oninput = e => { rCm = parseFloat(e.target.value); drawCompass(); };
-          content.querySelector('#cmp-stamp').onclick = () => {
-            saveUndoState();
-            const cx = canvas.width / 2, cy = canvas.height / 2, rr = rCm * 18;
-            ctx.save();
-            ctx.strokeStyle = penColor;
-            ctx.lineWidth = Math.max(2.5, penSize);
-            ctx.beginPath();
-            ctx.arc(cx, cy, rr, 0, Math.PI * 2);
-            ctx.stroke();
-            ctx.fillStyle = '#dc2626';
-            ctx.beginPath();
-            ctx.arc(cx, cy, 4, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.restore();
-            if (liveState.active && liveState.role === 'teacher') sendBoardSnapshot();
-            showToast('دایره با پرگار روی تخته رسم شد 🧭');
-          };
-        } else if (type === 'numberline') {
-          // محور اعداد صحیح (-۱۰ تا +۱۰) با قورباغه جهنده
-          const { content } = createBoardObject({ width: 350, height: 220, title: '🐸 محور اعداد صحیح (جمع و تفریق)' });
-          let pos = 0;
-          let prevPos = 0;
-          content.innerHTML = `
-            <div class="bg-slate-50 border-b border-slate-200 px-2 py-1 flex items-center justify-between text-xs">
-              <span id="nl-lbl" class="font-black text-lime-900">مکان فعلی: ۰</span>
-              <button id="nl-zero" class="px-2 py-0.5 rounded-lg bg-slate-200 text-slate-800 text-[10px] font-black">بازگشت به ۰</button>
-            </div>
-            <svg id="nl-svg" viewBox="0 0 340 105" class="w-full flex-1 bg-white"></svg>
-            <div class="bg-slate-50 border-t border-slate-200 px-2 py-1.5 flex items-center justify-center gap-1.5 text-xs">
-              <button data-jump="-3" class="nl-jmp px-2 py-1 rounded-xl bg-rose-100 text-rose-800 font-black">۳−</button>
-              <button data-jump="-1" class="nl-jmp px-2.5 py-1 rounded-xl bg-rose-500 text-white font-black">۱−</button>
-              <button data-jump="1" class="nl-jmp px-2.5 py-1 rounded-xl bg-emerald-600 text-white font-black">۱+</button>
-              <button data-jump="3" class="nl-jmp px-2 py-1 rounded-xl bg-emerald-100 text-emerald-800 font-black">۳+</button>
-            </div>
-          `;
-          const svg = content.querySelector('#nl-svg');
-          function drawNL() {
-            const xOf = v => 170 + v * 15;
-            content.querySelector('#nl-lbl').textContent = `مکان فعلی: ${pos > 0 ? '+' : ''}${toFa(pos)}`;
-            let ticks = '';
-            for (let v = -10; v <= 10; v++) {
-              const x = xOf(v);
-              const isZ = v === 0;
-              ticks += `<line x1="${x}" y1="${isZ ? 56 : 62}" x2="${x}" y2="${isZ ? 78 : 74}" stroke="${isZ ? '#dc2626' : '#334155'}" stroke-width="${isZ ? 2.4 : 1.3}" />`;
-              ticks += `<text x="${x}" y="90" text-anchor="middle" font-size="8" font-weight="900" fill="${v < 0 ? '#be123c' : v > 0 ? '#047857' : '#0f172a'}" dir="ltr">${v}</text>`;
-            }
-            let arc = '';
-            if (prevPos !== pos) {
-              const x1 = xOf(prevPos), x2 = xOf(pos), xm = (x1 + x2) / 2;
-              arc = `<path d="M${x1},64 Q${xm},22 ${x2},64" fill="none" stroke="#f59e0b" stroke-width="2.2" stroke-dasharray="4 2" />`;
-            }
-            svg.innerHTML = `
-              <line x1="10" y1="68" x2="330" y2="68" stroke="#0f172a" stroke-width="2" />
-              ${ticks}
-              ${arc}
-              <circle cx="${xOf(pos)}" cy="68" r="5" fill="#16a34a" />
-              <text x="${xOf(pos)}" y="48" text-anchor="middle" font-size="18">🐸</text>
-            `;
-          }
-          drawNL();
-          content.querySelectorAll('.nl-jmp').forEach(b => {
-            b.onclick = () => {
-              prevPos = pos;
-              pos = Math.max(-10, Math.min(10, pos + parseInt(b.dataset.jump, 10)));
-              playTone(pos > prevPos ? 540 : 380, 0.06);
-              drawNL();
-            };
-          });
-          content.querySelector('#nl-zero').onclick = () => { prevPos = 0; pos = 0; drawNL(); };
-        } else if (type === 'multitable') {
-          // جدول ضرب تعاملی ۱ تا ۱۰
-          const boardRect = boardSurface.getBoundingClientRect();
-          const { content } = createBoardObject({
-            width: Math.min(350, boardRect.width - 14),
-            height: Math.min(370, boardRect.height - 44),
-            title: '✖️ جدول ضرب تعاملی (۱ تا ۱۰)'
-          });
-          let selR = 7, selC = 8;
-          content.innerHTML = `
-            <div id="mt-banner" class="bg-amber-100 border-b border-amber-300 px-3 py-1.5 text-center text-sm font-black text-amber-950">۷ × ۸ = ۵۶</div>
-            <div id="mt-grid" class="flex-1 p-1.5 grid grid-cols-11 gap-0.5 bg-white text-[10px]" dir="ltr"></div>
-          `;
-          const grid = content.querySelector('#mt-grid');
-          function renderMT() {
-            content.querySelector('#mt-banner').textContent = `${toFa(selR)} × ${toFa(selC)} = ${toFa(selR * selC)}`;
-            grid.innerHTML = '';
-            for (let r = 0; r <= 10; r++) {
-              for (let c = 0; c <= 10; c++) {
-                const cell = document.createElement('button');
-                if (r === 0 && c === 0) {
-                  cell.className = 'rounded bg-slate-800 text-white font-black flex items-center justify-center';
-                  cell.textContent = '×';
-                } else if (r === 0 || c === 0) {
-                  const val = r === 0 ? c : r;
-                  const hi = (r === 0 && c === selC) || (c === 0 && r === selR);
-                  cell.className = `rounded font-black flex items-center justify-center ${hi ? 'bg-amber-500 text-white' : 'bg-slate-200 text-slate-800'}`;
-                  cell.textContent = toFa(val);
-                } else {
-                  const isTarget = r === selR && c === selC;
-                  const isCross = (r === selR && c <= selC) || (c === selC && r <= selR);
-                  cell.className = `rounded font-extrabold flex items-center justify-center transition ${isTarget ? 'bg-blue-600 text-white scale-105 shadow' : isCross ? 'bg-blue-100 text-blue-900' : 'bg-slate-50 text-slate-700 hover:bg-amber-50'}`;
-                  cell.textContent = toFa(r * c);
-                  cell.onclick = () => { selR = r; selC = c; playTone(460, 0.05); renderMT(); };
-                }
-                grid.appendChild(cell);
-              }
-            }
-          }
-          renderMT();
-        } else if (type === 'balance') {
-          // ترازوی دوکفه آموزشی (وزن و معادله)
-          const { content } = createBoardObject({ width: 320, height: 290, title: '⚖️ ترازوی دوکفه (تساوی و معادله)' });
-          let leftW = 5, rightW = 5;
-          content.innerHTML = `
-            <div id="bal-status" class="bg-emerald-50 border-b border-emerald-200 px-2 py-1 text-center text-xs font-black text-emerald-900">⚖️ ترازو در تعادل است (۵ = ۵)</div>
-            <svg id="bal-svg" viewBox="0 0 260 155" class="w-full flex-1 bg-white"></svg>
-            <div class="bg-slate-50 border-t border-slate-200 p-1.5 grid grid-cols-2 gap-2 text-[10px]">
-              <div class="flex flex-col items-center gap-1 bg-blue-50 rounded-xl p-1">
-                <span class="font-black text-blue-900">کفه راست: <b id="bal-r-val">۵</b></span>
-                <div class="flex gap-1">
-                  <button data-side="r" data-dw="1" class="bal-btn px-1.5 py-0.5 rounded bg-blue-600 text-white font-black">+۱</button>
-                  <button data-side="r" data-dw="5" class="bal-btn px-1.5 py-0.5 rounded bg-blue-600 text-white font-black">+۵</button>
-                  <button data-side="r" data-dw="-1" class="bal-btn px-1.5 py-0.5 rounded bg-slate-200 text-slate-800 font-black">−۱</button>
-                </div>
-              </div>
-              <div class="flex flex-col items-center gap-1 bg-rose-50 rounded-xl p-1">
-                <span class="font-black text-rose-900">کفه چپ: <b id="bal-l-val">۵</b></span>
-                <div class="flex gap-1">
-                  <button data-side="l" data-dw="1" class="bal-btn px-1.5 py-0.5 rounded bg-rose-600 text-white font-black">+۱</button>
-                  <button data-side="l" data-dw="5" class="bal-btn px-1.5 py-0.5 rounded bg-rose-600 text-white font-black">+۵</button>
-                  <button data-side="l" data-dw="-1" class="bal-btn px-1.5 py-0.5 rounded bg-slate-200 text-slate-800 font-black">−۱</button>
-                </div>
-              </div>
-            </div>
-          `;
-          const svg = content.querySelector('#bal-svg');
-          function renderBal() {
-            const diff = rightW - leftW;
-            const tilt = Math.max(-18, Math.min(18, diff * 2.2));
-            content.querySelector('#bal-l-val').textContent = toFa(leftW);
-            content.querySelector('#bal-r-val').textContent = toFa(rightW);
-            const st = content.querySelector('#bal-status');
-            if (diff === 0) {
-              st.className = 'bg-emerald-50 border-b border-emerald-200 px-2 py-1 text-center text-xs font-black text-emerald-900';
-              st.textContent = `⚖️ ترازو در تعادل است (${toFa(rightW)} = ${toFa(leftW)})`;
-            } else {
-              st.className = 'bg-amber-50 border-b border-amber-200 px-2 py-1 text-center text-xs font-black text-amber-900';
-              st.textContent = diff > 0 ? `کفه راست سنگین‌تر است (${toFa(rightW)} > ${toFa(leftW)})` : `کفه چپ سنگین‌تر است (${toFa(leftW)} > ${toFa(rightW)})`;
-            }
-            svg.innerHTML = `
-              <polygon points="118,145 142,145 130,62" fill="#475569" />
-              <g transform="rotate(${tilt}, 130, 62)">
-                <line x1="45" y1="62" x2="215" y2="62" stroke="#0f172a" stroke-width="5" stroke-linecap="round" />
-                <line x1="55" y1="62" x2="40" y2="108" stroke="#94a3b8" stroke-width="1.5" />
-                <line x1="55" y1="62" x2="70" y2="108" stroke="#94a3b8" stroke-width="1.5" />
-                <path d="M32,108 Q55,122 78,108 Z" fill="#e11d48" />
-                <text x="55" y="102" text-anchor="middle" font-size="13" font-weight="900" fill="#be123c">${toFa(leftW)}</text>
-                <line x1="205" y1="62" x2="190" y2="108" stroke="#94a3b8" stroke-width="1.5" />
-                <line x1="205" y1="62" x2="220" y2="108" stroke="#94a3b8" stroke-width="1.5" />
-                <path d="M182,108 Q205,122 228,108 Z" fill="#2563eb" />
-                <text x="205" y="102" text-anchor="middle" font-size="13" font-weight="900" fill="#1d4ed8">${toFa(rightW)}</text>
-              </g>
-              <circle cx="130" cy="62" r="5" fill="#f59e0b" />
-            `;
-          }
-          renderBal();
-          content.querySelectorAll('.bal-btn').forEach(b => {
-            b.onclick = () => {
-              const dw = parseInt(b.dataset.dw, 10);
-              if (b.dataset.side === 'r') rightW = Math.max(0, Math.min(50, rightW + dw));
-              else leftW = Math.max(0, Math.min(50, leftW + dw));
-              renderBal();
-            };
-          });
-        } else if (type === 'base10') {
-          // مکعب‌های ارزش مکانی (صدتایی، ده‌تایی، یکی)
-          const { content } = createBoardObject({ width: 320, height: 280, title: '🧱 مکعب‌های ارزش مکانی (صدتایی و ده‌تایی)' });
-          let h = 1, t = 3, o = 4;
-          content.innerHTML = `
-            <div id="b10-total" class="bg-sky-50 border-b border-sky-200 px-2 py-1 text-center text-sm font-black text-sky-950">عدد ساخته‌شده: ۱۳۴</div>
-            <div id="b10-stage" class="flex-1 p-2 overflow-y-auto flex items-center justify-around gap-2 bg-white"></div>
-            <div class="bg-slate-50 border-t border-slate-200 p-1.5 grid grid-cols-3 gap-1 text-[10px]">
-              <button data-b10="h" class="py-1 rounded-xl bg-indigo-600 text-white font-black">+ ۱۰۰ تایی</button>
-              <button data-b10="t" class="py-1 rounded-xl bg-emerald-600 text-white font-black">+ ۱۰ تایی</button>
-              <button data-b10="o" class="py-1 rounded-xl bg-amber-500 text-white font-black">+ ۱ تایی</button>
-            </div>
-          `;
-          function drawB10() {
-            content.querySelector('#b10-total').textContent = `عدد ساخته‌شده: ${toFa(h * 100 + t * 10 + o)} (${toFa(h)} صدتایی + ${toFa(t)} ده‌تایی + ${toFa(o)} یکی)`;
-            const st = content.querySelector('#b10-stage');
-            const hHtml = Array.from({ length: h }, () => `<div class="w-11 h-11 rounded bg-indigo-500 border border-indigo-700 grid grid-cols-5 grid-rows-5 p-0.5 gap-[1px]"><div class="col-span-5 row-span-5 text-[9px] text-white font-black flex items-center justify-center">۱۰۰</div></div>`).join('');
-            const tHtml = Array.from({ length: t }, () => `<div class="w-3 h-14 rounded-xs bg-emerald-500 border border-emerald-700"></div>`).join('');
-            const oHtml = Array.from({ length: o }, () => `<div class="w-3.5 h-3.5 rounded-xs bg-amber-400 border border-amber-700"></div>`).join('');
-            st.innerHTML = `
-              <div class="flex flex-wrap gap-1 justify-center max-w-[38%]">${hHtml || '<span class="text-[9px] text-slate-400">۰</span>'}</div>
-              <div class="flex flex-wrap gap-1 justify-center max-w-[30%]">${tHtml || '<span class="text-[9px] text-slate-400">۰</span>'}</div>
-              <div class="flex flex-wrap gap-1 justify-center max-w-[28%]">${oHtml || '<span class="text-[9px] text-slate-400">۰</span>'}</div>
-            `;
-          }
-          drawB10();
-          content.querySelectorAll('[data-b10]').forEach(b => {
-            b.onclick = () => {
-              const k = b.dataset.b10;
-              if (k === 'h') h = (h + 1) % 6;
-              if (k === 't') t = (t + 1) % 10;
-              if (k === 'o') o = (o + 1) % 10;
-              drawB10();
-            };
-          });
-        } else if (type === 'calculator') {
-          // ماشین‌حساب کلاسی سریع
-          const { content } = createBoardObject({ width: 230, height: 290, title: '🧮 ماشین‌حساب کلاسی' });
-          let expr = '';
-          content.innerHTML = `
-            <div id="calc-scr" dir="ltr" class="bg-slate-900 text-emerald-300 font-black text-xl px-3 py-2 text-right truncate">0</div>
-            <div class="flex-1 p-1.5 grid grid-cols-4 gap-1 bg-slate-100" dir="ltr">
-              ${['C','(',')','÷','7','8','9','×','4','5','6','−','1','2','3','+','0','.','⌫','='].map(k => `
-                <button data-ck="${k}" class="rounded-xl font-black text-sm active:scale-95 ${k === '=' ? 'bg-emerald-600 text-white' : ['C','⌫'].includes(k) ? 'bg-rose-100 text-rose-800' : ['÷','×','−','+'].includes(k) ? 'bg-sky-100 text-sky-900' : 'bg-white text-slate-800 border border-slate-200'}">${k}</button>
-              `).join('')}
-            </div>
-          `;
-          const scr = content.querySelector('#calc-scr');
-          content.querySelectorAll('[data-ck]').forEach(b => {
-            b.onclick = () => {
-              const k = b.dataset.ck;
-              if (k === 'C') expr = '';
-              else if (k === '⌫') expr = expr.slice(0, -1);
-              else if (k === '=') {
-                try {
-                  const safe = expr.replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-');
-                  if (/^[0-9+\-*/.() ]+$/.test(safe)) {
-                    const res = Function('"use strict";return (' + safe + ')')();
-                    expr = Number.isFinite(res) ? String(Number(res.toFixed(6))) : 'خطا';
-                  }
-                } catch (e) { expr = 'خطا'; }
-              } else {
-                if (expr === 'خطا') expr = '';
-                expr += k;
-              }
-              scr.textContent = expr || '0';
-            };
-          });
-        } else if (type === 'solar') {
-          // منظومه شمسی تعاملی
-          const { content } = createBoardObject({ width: 320, height: 270, title: '🪐 منظومه شمسی تعاملی' });
-          const planets = [
-            ['عطارد', 'نزدیک‌ترین سیاره به خورشید، بدون قمر', '#94a3b8', 32, 4],
-            ['زهره', 'داغ‌ترین سیاره با جو غلیظ کربن‌دی‌اکسید', '#fbbf24', 44, 6],
-            ['زمین', 'تنها سیاره دارای حیات و آب مایع (۱ قمر)', '#38bdf8', 58, 7],
-            ['مریخ', 'سیاره سرخ با قله آتشفشانی المپوس', '#f87171', 72, 6],
-            ['مشتری', 'بزرگ‌ترین سیاره منظومه شمسی (غول گازی)', '#fdba74', 88, 10],
-            ['زحل', 'دارای حلقه‌های یخی و سنگی باشکوه', '#fde047', 105, 8]
-          ];
-          content.innerHTML = `
-            <div id="sol-info" class="bg-slate-900 text-amber-300 px-2.5 py-1.5 text-[10.5px] font-extrabold text-center border-b border-slate-700">روی هر سیاره بزنید تا اطلاعاتش نمایش داده شود 🪐</div>
-            <svg id="sol-svg" viewBox="0 0 240 190" class="w-full flex-1 bg-slate-950"></svg>
-          `;
-          const svg = content.querySelector('#sol-svg');
-          let sHtml = `<circle cx="24" cy="95" r="22" fill="#f59e0b" />`;
-          planets.forEach(([name, desc, col, dist, rad], i) => {
-            const cx = 24 + dist * 1.9;
-            sHtml += `<circle cx="24" cy="95" r="${dist * 1.9}" fill="none" stroke="rgba(148,163,184,0.22)" stroke-dasharray="2 2" />`;
-            sHtml += `<circle data-pidx="${i}" cx="${cx}" cy="95" r="${rad}" fill="${col}" class="cursor-pointer" />`;
-            sHtml += `<text x="${cx}" y="${95 + rad + 11}" text-anchor="middle" font-size="7.5" font-weight="900" fill="#e2e8f0">${name}</text>`;
-          });
-          svg.innerHTML = sHtml;
-          svg.querySelectorAll('[data-pidx]').forEach(el => {
-            el.onclick = () => {
-              const p = planets[parseInt(el.dataset.pidx, 10)];
-              content.querySelector('#sol-info').textContent = `🪐 ${p[0]}: ${p[1]}`;
-            };
-          });
-        } else if (type === 'dice') {
-          // تاس آموزشی و قرعه‌کشی دانش‌آموزان
-          const { content } = createBoardObject({ width: 270, height: 230, title: '🎲 تاس و قرعه‌کشی کلاسی' });
-          const faces = ['⚀','⚁','⚂','⚃','⚄','⚅'];
-          content.innerHTML = `
-            <div class="flex-1 p-3 flex flex-col items-center justify-center gap-2 bg-gradient-to-b from-pink-50 to-white">
-              <div class="flex items-center gap-4 text-5xl">
-                <span id="d1">⚂</span>
-                <span id="d2">⚄</span>
-              </div>
-              <div id="dice-res" class="text-xs font-black text-pink-900">مجموع: ۸</div>
-              <div class="flex gap-1.5 mt-1">
-                <button id="roll-dice-btn" class="px-3 py-1.5 rounded-xl bg-pink-600 text-white text-xs font-black active:scale-95">🎲 انداختن تاس</button>
-                <button id="pick-stu-btn" class="px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-black active:scale-95">🎯 قرعه‌کشی</button>
-              </div>
-            </div>
-          `;
-          content.querySelector('#roll-dice-btn').onclick = () => {
-            playTone(520, 0.08, 'triangle');
-            const v1 = Math.floor(Math.random() * 6) + 1;
-            const v2 = Math.floor(Math.random() * 6) + 1;
-            content.querySelector('#d1').textContent = faces[v1 - 1];
-            content.querySelector('#d2').textContent = faces[v2 - 1];
-            content.querySelector('#dice-res').textContent = `تاس اول: ${toFa(v1)} | تاس دوم: ${toFa(v2)} | مجموع: ${toFa(v1 + v2)}`;
-          };
-          content.querySelector('#pick-stu-btn').onclick = () => {
-            const names = Array.from(liveState.students.values()).map(s => s.name);
-            if (names.length > 0) {
-              const winner = names[Math.floor(Math.random() * names.length)];
-              playTone(740, 0.14);
-              content.querySelector('#dice-res').textContent = `🎉 نوبت پاسخ: ${winner}`;
-            } else {
-              const randNum = Math.floor(Math.random() * 30) + 1;
-              playTone(740, 0.14);
-              content.querySelector('#dice-res').textContent = `🎯 شماره تصادفی دانش‌آموز: ${toFa(randNum)}`;
-            }
-          };
-        }
-      }
-
-      document.querySelectorAll('[data-tool-action]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          closeModal('modal-tools');
-          addScienceOrMathTool(btn.dataset.toolAction);
-        });
-      });
-
-      document.querySelectorAll('[data-stamp]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          closeModal('modal-tools');
-          const { content } = createBoardObject({ width: 170, height: 110, title: '🌟 مُهر' });
-          content.innerHTML = `<div class="flex-1 flex items-center justify-center text-2xl font-black text-amber-700">${btn.dataset.stamp}</div>`;
-        });
-      });
-
-      // ذخیره عکس از تخته همراه با واترمارک سازنده
-      document.getElementById('btn-export-png').addEventListener('click', () => {
-        const out = document.createElement('canvas');
-        out.width = canvas.width;
-        out.height = canvas.height;
-        const octx = out.getContext('2d');
-        octx.fillStyle = '#ffffff';
-        octx.fillRect(0, 0, out.width, out.height);
-        octx.drawImage(canvas, 0, 0);
-        octx.fillStyle = 'rgba(15, 23, 42, 0.85)';
-        octx.font = 'bold 14px Vazirmatn, Tahoma';
-        octx.textAlign = 'center';
-        octx.fillText(CREDIT_TEXT, out.width / 2, out.height - 16);
-
-        const link = document.createElement('a');
-        link.download = 'takhte-hooshmand-raziye.png';
-        link.href = out.toDataURL('image/png');
-        link.click();
-        showToast('تصویر تخته ذخیره شد 📸');
-      });
-
-      // ==========================================
-      // ۹. موتور کلاس آنلاین زنده (همگام‌سازی تخته + صدای زنده معلم + حضور و غیاب)
+      // ۹. موتور کلاس آنلاین زنده (همگام‌سازی تخته + صدای زنده دوطرفه تک‌کاناله + حضور و غیاب)
       // ==========================================
       const ROOM_PREFIX = 'raziye-edu-board-';
       const remoteAudioEl = document.getElementById('remote-teacher-audio');
+      const PEER_ICE_CONFIG = {
+        iceServers: [
+          { urls: 'stun:stun.l.google.com:19302' },
+          { urls: 'stun:stun1.l.google.com:19302' },
+          { urls: 'stun:stun2.l.google.com:19302' },
+          { urls: 'stun:stun.cloudflare.com:3478' }
+        ]
+      };
+
+      // بررسی فعال بودن جریان میکروفون
+      function hasLiveAudioTrack(stream) {
+        return !!(stream && stream.getAudioTracks().some(t => t.readyState === 'live'));
+      }
+
+      // اتصال و پخش مطمئن صدای زنده معلم روی گوشی دانش‌آموز
+      function attachRemoteTeacherStream(remoteStream) {
+        if (!remoteStream) return;
+        if (remoteAudioEl.srcObject !== remoteStream) {
+          remoteAudioEl.srcObject = remoteStream;
+        }
+        remoteAudioEl.muted = false;
+        remoteAudioEl.volume = 1;
+        document.getElementById('stu-audio-status').textContent = '🔊 صدای زنده معلم در حال پخش است';
+        const playPromise = remoteAudioEl.play();
+        if (playPromise !== undefined) {
+          playPromise.then(() => {
+            document.getElementById('stu-audio-btn').classList.add('hidden');
+          }).catch(() => {
+            document.getElementById('stu-audio-btn').classList.remove('hidden');
+            showToast('برای شنیدن صدای معلم روی دکمه 🔊 پخش صدا بزنید');
+          });
+        }
+      }
+
+      // اتصال و پخش مطمئن صدای زنده دانش‌آموز روی گوشی معلم
+      function attachRemoteStudentStream(stu, remoteStream) {
+        if (!stu || !remoteStream) return;
+        const audioContainer = document.getElementById('remote-students-audio-container');
+        if (!stu.audioEl) {
+          const audioEl = document.createElement('audio');
+          audioEl.autoplay = true;
+          audioEl.playsInline = true;
+          audioEl.muted = false;
+          audioEl.volume = 1;
+          audioContainer.appendChild(audioEl);
+          stu.audioEl = audioEl;
+        }
+        if (stu.audioEl.srcObject !== remoteStream) {
+          stu.audioEl.srcObject = remoteStream;
+        }
+        stu.audioEl.muted = false;
+        stu.audioEl.volume = 1;
+        stu.isSpeaking = true;
+        stu.streamConnected = true;
+        renderStudentsList();
+
+        const playP = stu.audioEl.play();
+        if (playP !== undefined) {
+          playP.then(() => {
+            document.getElementById('teacher-stu-audio-btn').classList.add('hidden');
+          }).catch(() => {
+            document.getElementById('teacher-stu-audio-btn').classList.remove('hidden');
+            showToast('برای شنیدن صدای دانش‌آموز روی 🔊 پخش صدای دانش‌آموز بزنید');
+          });
+        }
+      }
+
+      // برقراری یک تماس صوتی واحد (یک‌طرفه یا دوطرفه) از طرف معلم به دانش‌آموز
+      function callStudentWithTeacherAudio(pid, stu) {
+        if (!liveState.active || liveState.role !== 'teacher' || !liveState.peer) return;
+        if (!liveState.micOn || !hasLiveAudioTrack(liveState.localStream)) return;
+        const hadCall = !!stu.activeCall;
+        if (stu.activeCall) {
+          const oldCall = stu.activeCall;
+          stu.activeCall = null;
+          try { oldCall.close(); } catch (e) {}
+        }
+        const initiate = () => {
+          if (!liveState.active || !liveState.micOn || !hasLiveAudioTrack(liveState.localStream)) return;
+          if (!liveState.students.has(pid)) return;
+          try {
+            const call = liveState.peer.call(pid, liveState.localStream);
+            if (!call) return;
+            stu.activeCall = call;
+            call.on('stream', remoteStream => {
+              if (stu.activeCall !== call) return;
+              if (stu.canSpeak) attachRemoteStudentStream(stu, remoteStream);
+            });
+            call.on('close', () => {
+              if (stu.activeCall !== call) return;
+              stu.activeCall = null;
+              if (stu.audioEl) { stu.audioEl.remove(); stu.audioEl = null; }
+              stu.streamConnected = false;
+              renderStudentsList();
+            });
+          } catch (e) {}
+        };
+        if (hadCall) setTimeout(initiate, 180);
+        else initiate();
+      }
+
+      // برقراری یک تماس صوتی واحد (یک‌طرفه یا دوطرفه) از طرف دانش‌آموز به معلم
+      function callTeacherWithStudentAudio() {
+        if (!liveState.active || liveState.role !== 'student' || !liveState.peer) return;
+        if (!liveState.canStudentSpeak || !liveState.studentMicOn || !hasLiveAudioTrack(liveState.studentStream)) return;
+        const hadCall = !!liveState.activeCall;
+        if (liveState.activeCall) {
+          const oldCall = liveState.activeCall;
+          liveState.activeCall = null;
+          try { oldCall.close(); } catch (e) {}
+        }
+        const initiate = () => {
+          if (!liveState.active || !liveState.studentMicOn || !hasLiveAudioTrack(liveState.studentStream)) return;
+          try {
+            const call = liveState.peer.call(ROOM_PREFIX + liveState.roomCode, liveState.studentStream);
+            if (!call) return;
+            liveState.activeCall = call;
+            // دریافت صدای معلم روی همین کانال دوطرفه (بدون ساخت تماس دوم)
+            call.on('stream', remoteStream => {
+              if (liveState.activeCall !== call) return;
+              attachRemoteTeacherStream(remoteStream);
+            });
+            call.on('close', () => {
+              if (liveState.activeCall !== call) return;
+              liveState.activeCall = null;
+            });
+          } catch (e) {}
+        };
+        if (hadCall) setTimeout(initiate, 180);
+        else initiate();
+      }
 
       function updateLiveUI() {
         const badge = document.getElementById('live-status-badge');
@@ -3273,15 +1087,18 @@
           return;
         }
         container.innerHTML = '';
-        liveState.students.forEach(stu => {
+        liveState.students.forEach((stu, pid) => {
           const row = document.createElement('div');
           row.className = `flex items-center justify-between gap-2 p-2 rounded-xl border ${stu.isSpeaking ? 'bg-emerald-50 border-emerald-400' : stu.handRaised ? 'bg-amber-50 border-amber-400' : 'bg-white border-slate-200'}`;
+          const speakStateTxt = stu.isSpeaking
+            ? (stu.streamConnected ? '• 🔊 صدای زنده وصل' : '• ⏳ اتصال صدا...')
+            : '';
           row.innerHTML = `
             <div class="flex items-center gap-1.5 min-w-0">
               <span class="text-sm">${stu.isSpeaking ? '🎙️' : stu.handRaised ? '✋' : '🧑‍🎓'}</span>
               <div class="truncate">
                 <div class="text-xs font-black text-slate-800 truncate">${stu.name} ${stu.feedback || ''}</div>
-                <div class="text-[9.5px] font-bold text-slate-400">ورود: ${stu.joinedAt} ${stu.isSpeaking ? '• 🔊 در حال صحبت' : ''}</div>
+                <div class="text-[9.5px] font-bold text-slate-400">ورود: ${stu.joinedAt} ${speakStateTxt}</div>
               </div>
             </div>
             <div class="flex items-center gap-1 flex-shrink-0">
@@ -3304,15 +1121,21 @@
           row.querySelector('.stu-speak-toggle').addEventListener('click', () => {
             stu.canSpeak = !stu.canSpeak;
             if (!stu.canSpeak) {
-              if (stu.incomingCall) {
-                try { stu.incomingCall.close(); } catch (e) {}
-                stu.incomingCall = null;
+              if (stu.activeCall) {
+                const oldCall = stu.activeCall;
+                stu.activeCall = null;
+                try { oldCall.close(); } catch (e) {}
               }
               if (stu.audioEl) {
                 stu.audioEl.remove();
                 stu.audioEl = null;
               }
               stu.isSpeaking = false;
+              stu.streamConnected = false;
+              // اگر میکروفون معلم هنوز روشن است، صدای معلم برای دانش‌آموز مجدداً وصل بماند
+              if (liveState.micOn && hasLiveAudioTrack(liveState.localStream)) {
+                setTimeout(() => callStudentWithTeacherAudio(pid, stu), 250);
+              }
             }
             if (stu.conn && stu.conn.open) {
               try { stu.conn.send({ type: 'perm', canDraw: stu.canDraw, canSpeak: stu.canSpeak }); } catch (e) {}
@@ -3335,12 +1158,7 @@
         try {
           const peer = new Peer(ROOM_PREFIX + code, {
             debug: 0,
-            config: {
-              iceServers: [
-                { urls: 'stun:stun.l.google.com:19302' },
-                { urls: 'stun:stun1.l.google.com:19302' }
-              ]
-            }
+            config: PEER_ICE_CONFIG
           });
 
           peer.on('open', () => {
@@ -3365,16 +1183,16 @@
                 canDraw: false,
                 canSpeak: false,
                 isSpeaking: false,
+                streamConnected: false,
                 handRaised: false,
                 feedback: '',
-                mediaCall: null,
-                incomingCall: null,
+                activeCall: null,
                 audioEl: null
               };
               liveState.students.set(conn.peer, stuObj);
               sendBoardSnapshot(conn);
-              if (liveState.micOn && liveState.localStream) {
-                try { stuObj.mediaCall = peer.call(conn.peer, liveState.localStream); } catch (e) {}
+              if (liveState.micOn && hasLiveAudioTrack(liveState.localStream)) {
+                callStudentWithTeacherAudio(conn.peer, stuObj);
               }
               updateLiveUI();
             });
@@ -3402,9 +1220,21 @@
                 renderStudentsList();
               } else if (msg.type === 'student-mic-status') {
                 stu.isSpeaking = !!msg.on;
-                if (!stu.isSpeaking && stu.audioEl) {
-                  stu.audioEl.remove();
-                  stu.audioEl = null;
+                if (!stu.isSpeaking) {
+                  stu.streamConnected = false;
+                  if (stu.audioEl) {
+                    stu.audioEl.remove();
+                    stu.audioEl = null;
+                  }
+                  if (stu.activeCall) {
+                    const oldCall = stu.activeCall;
+                    stu.activeCall = null;
+                    try { oldCall.close(); } catch (e) {}
+                  }
+                  // اگر میکروفون معلم هنوز روشن است، صدای یک‌طرفه معلم دوباره وصل شود
+                  if (liveState.micOn && hasLiveAudioTrack(liveState.localStream)) {
+                    setTimeout(() => callStudentWithTeacherAudio(conn.peer, stu), 250);
+                  }
                 }
                 showToast(stu.isSpeaking ? `🎙️ ${stu.name} میکروفون خود را روشن کرد` : `🔇 ${stu.name} میکروفون را خاموش کرد`);
                 renderStudentsList();
@@ -3417,7 +1247,7 @@
             conn.on('close', () => {
               const left = liveState.students.get(conn.peer);
               if (left) {
-                if (left.incomingCall) { try { left.incomingCall.close(); } catch (e) {} }
+                if (left.activeCall) { try { left.activeCall.close(); } catch (e) {} }
                 if (left.audioEl) left.audioEl.remove();
                 showToast(`${left.name} از کلاس خارج شد`);
                 liveState.students.delete(conn.peer);
@@ -3426,37 +1256,38 @@
             });
           });
 
-          // دریافت صدای زنده دانش‌آموز زمانی که معلم به او اجازه صحبت داده است
+          // دریافت تماس صوتی دانش‌آموز و پاسخ دوطرفه با صدای معلم روی همان یک کانال
           peer.on('call', call => {
             const stu = liveState.students.get(call.peer);
             if (!stu || !stu.canSpeak) {
               try { call.close(); } catch (e) {}
               return;
             }
-            call.answer();
-            stu.incomingCall = call;
+            // بستن تماس یک‌طرفه قبلی برای جلوگیری از تداخل دو تماس هم‌زمان در اندروید
+            if (stu.activeCall && stu.activeCall !== call) {
+              const oldCall = stu.activeCall;
+              stu.activeCall = null;
+              try { oldCall.close(); } catch (e) {}
+            }
+            stu.activeCall = call;
+
+            // اگر میکروفون معلم روشن است، پاسخ را همراه با صدای معلم می‌فرستیم (تماس دوطرفه واقعی)
+            if (liveState.micOn && hasLiveAudioTrack(liveState.localStream)) {
+              call.answer(liveState.localStream);
+            } else {
+              call.answer();
+            }
+
             call.on('stream', remoteStream => {
-              const audioContainer = document.getElementById('remote-students-audio-container');
-              if (stu.audioEl) stu.audioEl.remove();
-              const audioEl = document.createElement('audio');
-              audioEl.autoplay = true;
-              audioEl.playsInline = true;
-              audioEl.srcObject = remoteStream;
-              audioContainer.appendChild(audioEl);
-              stu.audioEl = audioEl;
-              stu.isSpeaking = true;
-              renderStudentsList();
-              const playP = audioEl.play();
-              if (playP !== undefined) {
-                playP.catch(() => {
-                  document.getElementById('teacher-stu-audio-btn').classList.remove('hidden');
-                  showToast('برای شنیدن صدای دانش‌آموز روی 🔊 پخش صدای دانش‌آموز بزنید');
-                });
-              }
+              if (stu.activeCall !== call) return;
+              attachRemoteStudentStream(stu, remoteStream);
             });
             call.on('close', () => {
+              if (stu.activeCall !== call) return;
+              stu.activeCall = null;
               if (stu.audioEl) { stu.audioEl.remove(); stu.audioEl = null; }
               stu.isSpeaking = false;
+              stu.streamConnected = false;
               renderStudentsList();
             });
           });
@@ -3478,10 +1309,13 @@
             liveState.localStream = null;
           }
           liveState.students.forEach(stu => {
-            if (stu.mediaCall) {
-              try { stu.mediaCall.close(); } catch (e) {}
-              stu.mediaCall = null;
+            if (stu.activeCall) {
+              const oldCall = stu.activeCall;
+              stu.activeCall = null;
+              try { oldCall.close(); } catch (e) {}
             }
+            if (stu.audioEl) { stu.audioEl.remove(); stu.audioEl = null; }
+            stu.streamConnected = false;
           });
           liveState.micOn = false;
           broadcastLiveMessage({ type: 'mic-status', on: false });
@@ -3503,7 +1337,7 @@
           liveState.localStream = stream;
           liveState.micOn = true;
           liveState.students.forEach((stu, pid) => {
-            try { stu.mediaCall = liveState.peer.call(pid, stream); } catch (e) {}
+            callStudentWithTeacherAudio(pid, stu);
           });
           broadcastLiveMessage({ type: 'mic-status', on: true });
           playTone(700, 0.1);
@@ -3533,12 +1367,7 @@
         try {
           const peer = new Peer(undefined, {
             debug: 0,
-            config: {
-              iceServers: [
-                { urls: 'stun:stun.l.google.com:19302' },
-                { urls: 'stun:stun1.l.google.com:19302' }
-              ]
-            }
+            config: PEER_ICE_CONFIG
           });
 
           peer.on('open', () => {
@@ -3551,6 +1380,7 @@
               liveState.hostConn = conn;
               liveState.studentName = stuName;
               liveState.canStudentDraw = false;
+              liveState.canStudentSpeak = false;
               liveState.handRaised = false;
               conn.send({ type: 'hello', name: stuName });
               updateLiveUI();
@@ -3589,6 +1419,13 @@
                 document.getElementById('stu-audio-status').textContent = msg.on
                   ? '🔊 میکروفون معلم روشن است (در حال پخش زنده)'
                   : '🔇 میکروفون معلم خاموش است';
+                if (!msg.on) {
+                  remoteAudioEl.srcObject = null;
+                  // اگر میکروفون دانش‌آموز هنوز روشن است، صدای دانش‌آموز برای معلم وصل بماند
+                  if (liveState.studentMicOn && hasLiveAudioTrack(liveState.studentStream)) {
+                    setTimeout(() => callTeacherWithStudentAudio(), 250);
+                  }
+                }
               } else if (msg.type === 'sync-snapshot') {
                 if (msg.bgTheme) applyBackgroundTheme(msg.bgTheme, true);
                 if (msg.imgData) {
@@ -3608,19 +1445,28 @@
             });
           });
 
-          // دریافت صدای زنده معلم
+          // دریافت تماس صوتی معلم (و پاسخ دوطرفه اگر میکروفون دانش‌آموز روشن باشد)
           peer.on('call', call => {
-            call.answer();
+            if (liveState.activeCall && liveState.activeCall !== call) {
+              const oldCall = liveState.activeCall;
+              liveState.activeCall = null;
+              try { oldCall.close(); } catch (e) {}
+            }
+            liveState.activeCall = call;
+
+            if (liveState.canStudentSpeak && liveState.studentMicOn && hasLiveAudioTrack(liveState.studentStream)) {
+              call.answer(liveState.studentStream);
+            } else {
+              call.answer();
+            }
+
             call.on('stream', remoteStream => {
-              remoteAudioEl.srcObject = remoteStream;
-              document.getElementById('stu-audio-status').textContent = '🔊 صدای زنده معلم در حال پخش است';
-              const playPromise = remoteAudioEl.play();
-              if (playPromise !== undefined) {
-                playPromise.catch(() => {
-                  document.getElementById('stu-audio-btn').classList.remove('hidden');
-                  showToast('برای شنیدن صدای معلم روی دکمه 🔊 پخش صدا بزنید');
-                });
-              }
+              if (liveState.activeCall !== call) return;
+              attachRemoteTeacherStream(remoteStream);
+            });
+            call.on('close', () => {
+              if (liveState.activeCall !== call) return;
+              liveState.activeCall = null;
             });
           });
 
@@ -3637,9 +1483,10 @@
           liveState.studentStream.getTracks().forEach(t => t.stop());
           liveState.studentStream = null;
         }
-        if (liveState.studentVoiceCall) {
-          try { liveState.studentVoiceCall.close(); } catch (e) {}
-          liveState.studentVoiceCall = null;
+        if (liveState.activeCall) {
+          const oldCall = liveState.activeCall;
+          liveState.activeCall = null;
+          try { oldCall.close(); } catch (e) {}
         }
         liveState.studentMicOn = false;
         if (notifyTeacher) {
@@ -3670,8 +1517,8 @@
           });
           liveState.studentStream = stream;
           liveState.studentMicOn = true;
-          liveState.studentVoiceCall = liveState.peer.call(ROOM_PREFIX + liveState.roomCode, stream);
           broadcastLiveMessage({ type: 'student-mic-status', on: true });
+          callTeacherWithStudentAudio();
           playTone(720, 0.1);
           showToast('میکروفون شما روشن شد؛ می‌توانید صحبت کنید 🎙️');
           updateLiveUI();
@@ -3686,6 +1533,9 @@
           liveState.localStream = null;
         }
         stopStudentMic(false);
+        liveState.students.forEach(stu => {
+          if (stu.activeCall) { try { stu.activeCall.close(); } catch (e) {} }
+        });
         const stuAudioContainer = document.getElementById('remote-students-audio-container');
         if (stuAudioContainer) stuAudioContainer.innerHTML = '';
         if (liveState.peer) {
@@ -3694,6 +1544,7 @@
         }
         liveState.students.clear();
         liveState.hostConn = null;
+        liveState.activeCall = null;
         liveState.active = false;
         liveState.role = null;
         liveState.micOn = false;
