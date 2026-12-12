@@ -184,7 +184,7 @@
     <!-- دکمه کلاس آنلاین ابری ۴۰ نفره -->
     <button id="btn-open-live" class="flex-shrink-0 relative flex flex-col items-center justify-center px-2.5 py-1 rounded-xl bg-gradient-to-l from-rose-600 to-red-600 text-white shadow-sm active:scale-95 transition">
       <span class="text-base leading-none">☁️</span>
-      <span id="live-btn-label" class="text-[10px] font-extrabold mt-0.5 whitespace-nowrap">کلاس ابری ۵.۱</span>
+      <span id="live-btn-label" class="text-[10px] font-extrabold mt-0.5 whitespace-nowrap">کلاس ابری ۵.۲</span>
       <span id="live-status-badge" class="hidden absolute -top-1 -left-1 min-w-[20px] h-[20px] px-1 rounded-full bg-emerald-500 text-white text-[9.5px] font-black flex items-center justify-center ring-2 ring-white live-pulse-dot">۰</span>
     </button>
 
@@ -529,7 +529,7 @@
     </div>
   </div>
 
-  <!-- پنجره ۵: کلاس آنلاین ابری نسخه ۵.۰ (مخصوص ۴۰+ دانش‌آموز و همراه با صدای شاد) -->
+  <!-- پنجره ۵: کلاس آنلاین ابری نسخه ۵.۲ (پل هم‌زمان ۳ سرور ابری + پورت استاندارد ۴۴۳) -->
   <div id="modal-live" class="hidden fixed inset-0 z-50 bg-slate-900/65 flex items-end sm:items-center justify-center p-2">
     <div class="bg-white w-full max-w-lg rounded-3xl p-4 shadow-2xl border border-slate-200 max-h-[90dvh] flex flex-col gap-3">
       <div class="flex items-center justify-between pb-2 border-b border-slate-100">
@@ -538,9 +538,9 @@
           <div>
             <div class="flex items-center gap-1.5">
               <h2 class="text-sm font-black text-slate-900">کلاس آنلاین ابری (۴۰+ دانش‌آموز)</h2>
-              <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black">نسخه ۵.۱</span>
+              <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black">نسخه ۵.۲</span>
             </div>
-            <p class="text-[10px] font-bold text-slate-500">پخش زنده تخته + لینک آپارات + صفحه کتاب PDF • ضدقطعی برای ۴۰+ نفر</p>
+            <p class="text-[10px] font-bold text-slate-500">پل هم‌زمان ۳ سرور ابری (پورت استاندارد ۴۴۳) • سازگار با همه سیم‌کارت‌ها</p>
           </div>
         </div>
         <button id="btn-close-live-modal" data-close-modal="modal-live" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-black">✕</button>
@@ -551,7 +551,7 @@
 
         <!-- هشدار مرورگر داخلی شاد/ایتا -->
         <div id="inapp-warning-box" class="hidden rounded-2xl bg-rose-50 border-2 border-rose-300 p-2.5 text-[11px] font-extrabold text-rose-900 leading-relaxed">
-          ⚠️ <strong>توجه:</strong> شما صفحه را داخل برنامه شاد/ایتا باز کرده‌اید! اگر اتصال برقرار نشد، از سه نقطه بالا گزینه <strong>«باز کردن در Chrome»</strong> را بزنید.
+          ⚠️ <strong>نکته مهم:</strong> شما صفحه را داخل مرورگر داخلی شاد باز کرده‌اید. برای جلوگیری از قطع شدن هنگام جابجایی، از سه نقطه بالا گزینه <strong>«باز کردن در Chrome»</strong> را بزنید.
         </div>
 
         <!-- کارت بازیابی کلاس قبلی معلم (در صورت بسته شدن ناگهانی تب) -->
@@ -564,7 +564,7 @@
         <div id="student-join-card" class="rounded-2xl border-2 border-emerald-400 bg-emerald-50/70 p-3.5 space-y-2.5">
           <div class="flex items-center justify-between">
             <span class="text-xs font-black text-emerald-950">🧑‍🎓 ورود به کلاس خانم راضیه غیاث آبادی</span>
-            <span class="text-[10px] font-bold bg-emerald-200 text-emerald-900 px-2 py-0.5 rounded-full">دانش‌آموز</span>
+            <span class="text-[10px] font-bold bg-emerald-200 text-emerald-900 px-2 py-0.5 rounded-full">دانش‌آموز • ۵.۲</span>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <input id="stu-name-input" type="text" placeholder="نام و نام خانوادگی خود را بنویسید..." class="px-3 py-2.5 rounded-xl border-2 border-emerald-300 bg-white text-xs font-bold outline-none focus:border-emerald-600" />
@@ -573,26 +573,22 @@
           <button id="btn-join-student-class" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black shadow-md active:scale-95 transition">
             🚪 ورود به تخته زنده کلاس
           </button>
-          <div id="stu-join-status" class="hidden text-center text-[11px] font-extrabold text-emerald-900 bg-white/80 rounded-xl py-1.5 px-2 border border-emerald-200"></div>
+          <div id="stu-join-status" class="hidden text-center text-[11px] font-extrabold text-emerald-900 bg-white/90 rounded-xl py-2 px-2.5 border border-emerald-200 leading-relaxed"></div>
         </div>
 
         <!-- بخش معلم (وقتی دانش‌آموز با لینک ?room= وارد شود مخفی می‌شود تا اشتباه نزند!) -->
         <div id="teacher-create-card" class="rounded-2xl border-2 border-sky-200 bg-sky-50/70 p-3.5 space-y-2.5">
           <div class="flex items-center justify-between">
             <span class="text-xs font-black text-sky-950">👩‍🏫 ساخت کلاس جدید (فقط مخصوص معلم)</span>
-            <span class="text-[10px] font-bold bg-sky-200 text-sky-900 px-2 py-0.5 rounded-full">میزبان</span>
+            <span class="text-[10px] font-bold bg-sky-200 text-sky-900 px-2 py-0.5 rounded-full">پل ۳ سرور</span>
           </div>
-          <div class="flex items-center justify-between gap-2 text-[11px]">
-            <label for="teacher-broker-select" class="font-bold text-slate-700">سرور ابری اتصال:</label>
-            <select id="teacher-broker-select" class="rounded-xl border border-sky-300 bg-white px-2 py-1 text-[11px] font-extrabold text-sky-950 outline-none">
-              <option value="0">سرور ابری ۱ — EMQX (پیشنهادی)</option>
-              <option value="1">سرور ابری ۲ — HiveMQ (پشتیبان)</option>
-            </select>
-          </div>
+          <p class="text-[10.5px] font-bold text-slate-600 leading-relaxed">
+            تخته به‌طور خودکار هم‌زمان به <strong>۳ سرور ابری (شامل پورت استاندارد ۴۴۳)</strong> وصل می‌شود تا دانش‌آموزان با هر سیم‌کارت یا وای‌فای بدون خطا شما را پیدا کنند.
+          </p>
           <button id="btn-start-teacher-class" class="w-full py-3 rounded-xl bg-gradient-to-l from-sky-600 to-indigo-600 hover:from-sky-700 hover:to-indigo-700 text-white text-xs font-black shadow-md active:scale-95 transition">
             🚀 ساخت اتاق کلاس ابری (شروع تدریس)
           </button>
-          <div id="teacher-connect-status" class="hidden text-center text-[11px] font-extrabold text-sky-900 bg-white/80 rounded-xl py-1.5 px-2 border border-sky-200"></div>
+          <div id="teacher-connect-status" class="hidden text-center text-[11px] font-extrabold text-sky-900 bg-white/90 rounded-xl py-2 px-2.5 border border-sky-200 leading-relaxed"></div>
         </div>
 
         <!-- دکمه کوچک نمایش بخش معلم در حالت لینک دعوت -->
@@ -607,10 +603,12 @@
 
       <!-- بخش ۲: داشبورد معلم (پس از ساخت اتاق) -->
       <div id="live-teacher-view" class="hidden overflow-y-auto space-y-3">
-        <!-- وضعیت اتصال زنده سرور -->
-        <div id="teacher-cloud-health" class="rounded-xl px-3 py-1.5 bg-emerald-50 border border-emerald-300 text-emerald-900 text-[11px] font-black flex items-center justify-between">
-          <span id="teacher-cloud-health-txt">🟢 متصل به سرور ابری (آماده پذیرش ۴۰+ دانش‌آموز)</span>
-          <span id="teacher-srv-badge" class="text-[10px] bg-white px-2 py-0.5 rounded-lg border border-emerald-200">EMQX</span>
+        <!-- وضعیت اتصال زنده هر ۳ سرور ابری -->
+        <div id="teacher-cloud-health" class="rounded-xl px-3 py-2 bg-emerald-50 border border-emerald-300 text-emerald-900 text-[11px] font-black flex flex-col gap-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span id="teacher-cloud-health-txt">🟢 متصل به پل ابری (آماده پذیرش ۴۰+ دانش‌آموز)</span>
+          </div>
+          <div id="teacher-srv-badges" class="flex flex-wrap items-center gap-1 text-[9.5px]" dir="ltr"></div>
         </div>
 
         <div class="rounded-2xl bg-gradient-to-l from-slate-900 to-indigo-950 text-white p-3 flex flex-col gap-2">
@@ -1010,7 +1008,8 @@
           if (liveState.role === 'teacher') {
             publishBoardMsg(payload);
           } else if (liveState.role === 'student' && liveState.canStudentDraw) {
-            publishStudentMsg({ t: 'draw-stu', sid: liveState.clientId, seg: payload });
+            const mid = 'm_' + Math.random().toString(36).slice(2, 9);
+            publishStudentMsg({ t: 'draw-stu', mid, sid: liveState.clientId, seg: payload });
           }
         }
       }
@@ -2103,22 +2102,32 @@
       // ==========================================
       // ۶. موتور کلاس آنلاین ابری نسخه ۵.۰ (MQTT over WebSocket — ضدقطعی و ۴۰+ نفره)
       // ==========================================
+      // ۶. موتور کلاس آنلاین ابری نسخه ۵.۲ (پل هم‌زمان ۳ سرور ابری + پورت استاندارد ۴۴۳ + تایید واقعی معلم)
+      // ==========================================
       const CLOUD_BROKERS = [
-        { short: 'EMQX', url: 'wss://broker.emqx.io:8084/mqtt' },
-        { short: 'HiveMQ', url: 'wss://broker.hivemq.com:8884/mqtt' }
+        { short: 'Eclipse-443', url: 'wss://mqtt.eclipseprojects.io:443/mqtt' },
+        { short: 'EMQX-8084', url: 'wss://broker.emqx.io:8084/mqtt' },
+        { short: 'HiveMQ-8884', url: 'wss://broker.hivemq.com:8884/mqtt' }
       ];
-      const TOPIC_NS = 'takhte_raziye_v5';
+      const TOPIC_NS = 'takhte_raziye_v52';
 
       const liveState = {
         active: false,
         connected: false,
         role: null, // 'teacher' | 'student'
         roomCode: '',
-        srvIdx: 0,
-        client: null,
+        clients: [], // مخصوص معلم: [{ idx, short, client, connected }]
+        client: null, // مخصوص دانش‌آموز: سرور برنده که معلم رویش تایید شده
+        stuSrvShort: '',
+        teacherConfirmed: false,
+        huntClients: [], // اتصال‌های موقت هنگام جستجوی معلم
+        huntTimer: null,
+        huntRetryTimer: null,
+        aliveFallbackTimer: null,
         clientId: 'u_' + Math.random().toString(36).slice(2, 10),
-        students: new Map(), // sid -> { name, joinedAt, lastSeen, canDraw, handRaised, feedback }
+        students: new Map(), // sid -> { name, joinedAt, lastSeen, canDraw, handRaised, feedback, srvShort }
         attendanceLog: [],
+        seenMsgIds: new Set(),
         studentName: '',
         canStudentDraw: false,
         handRaised: false,
@@ -2129,12 +2138,47 @@
 
       function topicBoard(code) { return `${TOPIC_NS}/${code}/b`; }
       function topicStu(code) { return `${TOPIC_NS}/${code}/s`; }
+      function topicMeta(code) { return `${TOPIC_NS}/${code}/m`; }
 
-      function publishBoardMsg(obj) {
-        if (!liveState.client || !liveState.connected) return;
-        try {
-          liveState.client.publish(topicBoard(liveState.roomCode), JSON.stringify(obj), { qos: 0 });
-        } catch (e) {}
+      function rememberMsgId(mid) {
+        if (!mid) return false;
+        if (liveState.seenMsgIds.has(mid)) return true;
+        liveState.seenMsgIds.add(mid);
+        if (liveState.seenMsgIds.size > 300) {
+          const first = liveState.seenMsgIds.values().next().value;
+          liveState.seenMsgIds.delete(first);
+        }
+        return false;
+      }
+
+      // انتشار پیام تخته روی تمام سرورهای متصل معلم (یا یک سرور مشخص)
+      function publishBoardMsg(obj, targetEntry = null) {
+        if (liveState.role !== 'teacher') return;
+        const payload = JSON.stringify(obj);
+        const list = targetEntry ? [targetEntry] : liveState.clients;
+        list.forEach(entry => {
+          if (entry && entry.client && entry.connected) {
+            try { entry.client.publish(topicBoard(liveState.roomCode), payload, { qos: 0 }); } catch (e) {}
+          }
+        });
+      }
+
+      // انتشار نشانگر زنده بودن اتاق معلم (Retained) تا حتی هنگام جابجایی به شاد، دانش‌آموز فوراً کلاس را پیدا کند
+      function publishTeacherAliveBeacon(targetEntry = null) {
+        if (liveState.role !== 'teacher' || !liveState.roomCode) return;
+        const payload = JSON.stringify({
+          t: 'alive',
+          code: liveState.roomCode,
+          rev: boardRev,
+          bg: currentBgTheme,
+          ts: Date.now()
+        });
+        const list = targetEntry ? [targetEntry] : liveState.clients;
+        list.forEach(entry => {
+          if (entry && entry.client && entry.connected) {
+            try { entry.client.publish(topicMeta(liveState.roomCode), payload, { qos: 0, retain: true }); } catch (e) {}
+          }
+        });
       }
 
       function publishStudentMsg(obj) {
@@ -2144,12 +2188,12 @@
         } catch (e) {}
       }
 
-      // ارسال کل تاریخچه برداری تخته (با محدودکننده سرعت برای جلوگیری از شلوغی هنگام ورود هم‌زمان ۴۰ نفر)
-      function sendFullBoardSync(force = false) {
+      // ارسال کل تاریخچه برداری تخته + تصویر مشترک + ویدیو
+      function sendFullBoardSync(force = false, targetEntry = null) {
         if (!liveState.active || liveState.role !== 'teacher' || !liveState.connected) return;
         const now = Date.now();
-        if (!force && now - liveState.lastSyncSentAt < 1200) return;
-        liveState.lastSyncSentAt = now;
+        if (!force && !targetEntry && now - liveState.lastSyncSentAt < 1000) return;
+        if (!targetEntry) liveState.lastSyncSentAt = now;
         publishBoardMsg({
           t: 'sync',
           rev: boardRev,
@@ -2157,25 +2201,45 @@
           strokes: strokeHistory,
           vid: activeSharedVideoUrl || '',
           slide: activeSharedSlideData || ''
-        });
+        }, targetEntry);
       }
 
       function updateConnectionDots() {
         const dot = document.getElementById('live-conn-dot');
         const healthBox = document.getElementById('teacher-cloud-health');
         const healthTxt = document.getElementById('teacher-cloud-health-txt');
+        const badgesWrap = document.getElementById('teacher-srv-badges');
         const stuLbl = document.getElementById('stu-live-conn-label');
 
-        if (liveState.connected) {
-          dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 live-pulse-dot flex-shrink-0';
-          healthBox.className = 'rounded-xl px-3 py-1.5 bg-emerald-50 border border-emerald-300 text-emerald-900 text-[11px] font-black flex items-center justify-between';
-          healthTxt.textContent = '🟢 متصل به سرور ابری (آماده پذیرش ۴۰+ دانش‌آموز)';
-          if (stuLbl) stuLbl.textContent = '🟢 متصل به تخته زنده معلم';
+        if (liveState.role === 'teacher') {
+          const onlineCount = liveState.clients.filter(c => c.connected).length;
+          liveState.connected = onlineCount > 0;
+          if (badgesWrap) {
+            badgesWrap.innerHTML = liveState.clients.map(c =>
+              `<span class="px-2 py-0.5 rounded-lg border font-black ${c.connected ? 'bg-emerald-100 border-emerald-400 text-emerald-900' : 'bg-slate-100 border-slate-300 text-slate-500'}">${c.connected ? '🟢' : '⚪'} ${c.short}</span>`
+            ).join('');
+          }
+          if (liveState.connected) {
+            dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 live-pulse-dot flex-shrink-0';
+            healthBox.className = 'rounded-xl px-3 py-2 bg-emerald-50 border border-emerald-300 text-emerald-900 text-[11px] font-black flex flex-col gap-1.5';
+            healthTxt.textContent = `🟢 متصل به ${toFa(onlineCount)} سرور ابری فعال (آماده پذیرش ۴۰+ دانش‌آموز)`;
+          } else {
+            dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 live-pulse-dot flex-shrink-0';
+            healthBox.className = 'rounded-xl px-3 py-2 bg-amber-50 border border-amber-300 text-amber-900 text-[11px] font-black flex flex-col gap-1.5';
+            healthTxt.textContent = '🟡 در حال اتصال مجدد خودکار به سرورهای ابری...';
+          }
         } else {
-          dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 live-pulse-dot flex-shrink-0';
-          healthBox.className = 'rounded-xl px-3 py-1.5 bg-amber-50 border border-amber-300 text-amber-900 text-[11px] font-black flex items-center justify-between';
-          healthTxt.textContent = '🟡 در حال اتصال مجدد خودکار به سرور ابری...';
-          if (stuLbl) stuLbl.textContent = '🟡 در حال اتصال مجدد به کلاس...';
+          if (liveState.connected) {
+            dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 live-pulse-dot flex-shrink-0';
+            if (stuLbl) {
+              stuLbl.textContent = liveState.teacherConfirmed
+                ? `🟢 متصل به تخته زنده معلم (${liveState.stuSrvShort})`
+                : `🟡 متصل به سرور (${liveState.stuSrvShort}) — در حال هماهنگی با معلم...`;
+            }
+          } else {
+            dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 live-pulse-dot flex-shrink-0';
+            if (stuLbl) stuLbl.textContent = '🟡 در حال اتصال مجدد به کلاس...';
+          }
         }
       }
 
@@ -2193,7 +2257,7 @@
 
         if (!liveState.active) {
           badge.classList.add('hidden');
-          btnLabel.textContent = 'کلاس ابری ۵.۱';
+          btnLabel.textContent = 'کلاس ابری ۵.۲';
           floatBar.classList.add('hidden');
           setupView.classList.remove('hidden');
           teacherView.classList.add('hidden');
@@ -2218,7 +2282,6 @@
           floatInfo.textContent = (liveState.connected ? 'کلاس ' : 'اتصال مجدد... ') + toFa(liveState.roomCode) + ' • ' + toFa(count) + ' نفر';
           document.getElementById('teacher-room-code-display').textContent = liveState.roomCode;
           document.getElementById('student-count-lbl').textContent = toFa(count);
-          document.getElementById('teacher-srv-badge').textContent = CLOUD_BROKERS[liveState.srvIdx].short;
           renderStudentsList();
         } else {
           teacherView.classList.add('hidden');
@@ -2254,7 +2317,7 @@
               <span class="text-sm">${stu.handRaised ? '✋' : '🧑‍🎓'}</span>
               <div class="truncate">
                 <div class="text-xs font-black text-slate-800 truncate">${stu.name} ${stu.feedback || ''}</div>
-                <div class="text-[9.5px] font-bold text-slate-400">ورود: ${stu.joinedAt}</div>
+                <div class="text-[9.5px] font-bold text-slate-400">ورود: ${stu.joinedAt}${stu.srvShort ? ' • ' + stu.srvShort : ''}</div>
               </div>
             </div>
             <button class="stu-draw-toggle px-2.5 py-1 rounded-lg text-[10px] font-black flex-shrink-0 ${stu.canDraw ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-700'}">
@@ -2271,271 +2334,446 @@
         });
       }
 
-      function connectCloudMQTT(role, roomCode, srvIdx, stuName = '') {
+      // پردازش پیام دریافتی معلم از دانش‌آموز روی هر یک از سرورها
+      function handleTeacherStudentMessage(entry, rawPayload) {
+        let msg = null;
+        try { msg = JSON.parse(rawPayload.toString()); } catch (e) { return; }
+        if (!msg || !msg.t || !msg.sid) return;
+        const sid = msg.sid;
+        const now = Date.now();
+
+        if (msg.t === 'bye') {
+          if (liveState.students.has(sid)) {
+            liveState.students.delete(sid);
+            updateLiveUI();
+          }
+          return;
+        }
+
+        let stu = liveState.students.get(sid);
+        const isBrandNew = !stu;
+        if (!stu && (msg.t === 'hello' || msg.t === 'ping-s' || msg.t === 'req-sync')) {
+          const joinedAt = toFa(new Date().toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' }));
+          stu = {
+            name: (msg.name || 'دانش‌آموز').slice(0, 32),
+            joinedAt,
+            lastSeen: now,
+            canDraw: false,
+            handRaised: !!msg.h,
+            feedback: '',
+            srvShort: entry.short
+          };
+          liveState.students.set(sid, stu);
+          if (!liveState.attendanceLog.some(x => x.sid === sid)) {
+            liveState.attendanceLog.push({ sid, name: stu.name, time: joinedAt });
+          }
+          playTone(580, 0.08);
+          showToast(`${stu.name} وارد کلاس شد 👋`);
+          updateLiveUI();
+        }
+
+        if (stu) {
+          stu.lastSeen = now;
+          stu.srvShort = entry.short;
+          if (msg.name) stu.name = String(msg.name).slice(0, 32);
+        }
+
+        if (msg.t === 'hello' || msg.t === 'req-sync' || isBrandNew) {
+          // ارسال تایید فوری و سبک برای همان دانش‌آموز + ارسال کامل محتوای تخته روی همان سرور
+          publishBoardMsg({ t: 'ack', sid, rev: boardRev, bg: currentBgTheme }, entry);
+          sendFullBoardSync(true, entry);
+        } else if (msg.t === 'hand' && stu) {
+          if (rememberMsgId(msg.mid)) return;
+          stu.handRaised = !!msg.r;
+          if (stu.handRaised) { playTone(760, 0.12); showToast(`✋ ${stu.name} دستش را بلند کرد!`); }
+          renderStudentsList();
+        } else if (msg.t === 'fb' && stu) {
+          if (rememberMsgId(msg.mid)) return;
+          stu.feedback = msg.ico || '';
+          showToast(`${stu.name}: ${msg.ico === '👍' ? 'متوجه شدم 👍' : 'توضیح دوباره ❓'}`);
+          renderStudentsList();
+        } else if (msg.t === 'draw-stu' && stu && stu.canDraw && msg.seg) {
+          if (rememberMsgId(msg.mid)) return;
+          drawStrokeOnCanvas(msg.seg);
+          strokeHistory.push(msg.seg);
+          boardRev++;
+          publishBoardMsg({ ...msg.seg, from: sid });
+        }
+      }
+
+      // ۱. راه‌اندازی کلاس توسط معلم روی هر ۳ سرور ابری هم‌زمان (ضد جدایی سرور!)
+      function startMultiCloudTeacher(roomCode) {
         if (typeof window.mqtt === 'undefined') {
           showToast('کتابخانه اتصال ابری هنوز بارگذاری نشده؛ ۲ ثانیه دیگر بزنید');
           return;
         }
         cleanupLiveSession(true);
 
-        const broker = CLOUD_BROKERS[srvIdx] || CLOUD_BROKERS[0];
-        const statusEl = role === 'teacher'
-          ? document.getElementById('teacher-connect-status')
-          : document.getElementById('stu-join-status');
+        const statusEl = document.getElementById('teacher-connect-status');
         statusEl.classList.remove('hidden');
-        statusEl.textContent = `⏳ در حال اتصال به ${broker.short}...`;
+        statusEl.textContent = '⏳ در حال اتصال هم‌زمان به ۳ سرور ابری (شامل پورت استاندارد ۴۴۳)...';
 
-        const cid = `rgv5_${role[0]}_${roomCode}_${Math.random().toString(36).slice(2, 8)}`;
-        liveState.clientId = cid;
-        liveState.role = role;
+        liveState.role = 'teacher';
         liveState.roomCode = roomCode;
-        liveState.srvIdx = srvIdx;
-        liveState.studentName = stuName;
+        liveState.clients = [];
+        let openedDashboard = false;
 
-        let didInitialConnect = false;
-        let fallbackTimer = setTimeout(() => {
-          if (!didInitialConnect && srvIdx === 0) {
-            statusEl.textContent = '🔄 سرور اول پاسخ نداد؛ در حال اتصال به سرور پشتیبان (HiveMQ)...';
-            try { if (liveState.client) liveState.client.end(true); } catch (e) {}
-            connectCloudMQTT(role, roomCode, 1, stuName);
-          } else if (!didInitialConnect) {
-            statusEl.textContent = '❌ اتصال برقرار نشد؛ فیلترشکن را خاموش کنید یا صفحه را با Chrome باز کنید.';
+        const failTimer = setTimeout(() => {
+          if (!openedDashboard) {
+            statusEl.textContent = '❌ هیچ‌یک از سرورهای ابری پاسخ ندادند؛ اینترنت را چک کنید یا فیلترشکن را خاموش کنید.';
           }
-        }, 7000);
+        }, 10000);
 
-        const clientOpts = {
-          clientId: cid,
-          clean: true,
-          keepalive: 25,
-          reconnectPeriod: 2000,
-          connectTimeout: 6500
-        };
+        CLOUD_BROKERS.forEach((broker, idx) => {
+          const cid = `rg52_t_${roomCode}_${idx}_${Math.random().toString(36).slice(2, 7)}`;
+          const entry = { idx, short: broker.short, client: null, connected: false };
+          liveState.clients.push(entry);
 
-        if (role === 'student') {
-          clientOpts.will = {
-            topic: topicStu(roomCode),
-            payload: JSON.stringify({ t: 'bye', sid: cid }),
-            qos: 0,
-            retain: false
-          };
-        }
+          const client = window.mqtt.connect(broker.url, {
+            clientId: cid,
+            clean: true,
+            keepalive: 25,
+            reconnectPeriod: 3000,
+            connectTimeout: 8000
+          });
+          entry.client = client;
 
-        const client = window.mqtt.connect(broker.url, clientOpts);
-        liveState.client = client;
+          client.on('connect', () => {
+            entry.connected = true;
+            client.subscribe(topicStu(roomCode), { qos: 0 }, () => {
+              publishTeacherAliveBeacon(entry);
+              publishBoardMsg({ t: 'ping-t', rev: boardRev, bg: currentBgTheme }, entry);
+            });
 
-        client.on('connect', () => {
-          clearTimeout(fallbackTimer);
-          const firstTime = !didInitialConnect;
-          didInitialConnect = true;
-          liveState.active = true;
-          liveState.connected = true;
-          statusEl.classList.add('hidden');
-          requestKeepAwake();
+            if (!openedDashboard) {
+              openedDashboard = true;
+              clearTimeout(failTimer);
+              liveState.active = true;
+              liveState.connected = true;
+              statusEl.classList.add('hidden');
+              requestKeepAwake();
 
-          if (role === 'teacher') {
-            client.subscribe(topicStu(roomCode), { qos: 0 });
-            try {
-              sessionStorage.setItem('rg_v5_teacher', JSON.stringify({ code: roomCode, srv: srvIdx, ts: Date.now() }));
-            } catch (e) {}
+              try {
+                sessionStorage.setItem('rg_v52_teacher', JSON.stringify({ code: roomCode, ts: Date.now() }));
+              } catch (e) {}
 
-            // ارسال پالس زنده بودن معلم هر ۱۲ ثانیه (و پاسخ خودکار به بچه‌ها)
-            clearInterval(liveState.heartbeatTimer);
-            liveState.heartbeatTimer = setInterval(() => {
-              if (liveState.connected) publishBoardMsg({ t: 'ping-t', rev: boardRev, bg: currentBgTheme });
-            }, 12000);
+              clearInterval(liveState.heartbeatTimer);
+              liveState.heartbeatTimer = setInterval(() => {
+                publishTeacherAliveBeacon();
+                publishBoardMsg({ t: 'ping-t', rev: boardRev, bg: currentBgTheme });
+              }, 10000);
 
-            // پاک کردن دانش‌آموزانی که بیش از ۴۰ ثانیه غایب شده‌اند
-            clearInterval(liveState.cleanupTimer);
-            liveState.cleanupTimer = setInterval(() => {
-              const now = Date.now();
-              let changed = false;
-              liveState.students.forEach((stu, sid) => {
-                if (now - stu.lastSeen > 42000) {
-                  liveState.students.delete(sid);
-                  changed = true;
-                }
-              });
-              if (changed) updateLiveUI();
-            }, 10000);
+              clearInterval(liveState.cleanupTimer);
+              liveState.cleanupTimer = setInterval(() => {
+                const now = Date.now();
+                let changed = false;
+                liveState.students.forEach((stu, sid) => {
+                  if (now - stu.lastSeen > 35000) {
+                    liveState.students.delete(sid);
+                    changed = true;
+                  }
+                });
+                if (changed) updateLiveUI();
+              }, 8000);
 
-            publishBoardMsg({ t: 'ping-t', rev: boardRev, bg: currentBgTheme });
-            if (!firstTime) sendFullBoardSync(true);
-            else {
               playTone(660, 0.12);
               showToast('کلاس ابری با کد ' + toFa(roomCode) + ' فعال شد ☁️');
             }
-          } else {
-            client.subscribe(topicBoard(roomCode), { qos: 0 });
-            const helloPayload = { t: 'hello', sid: cid, name: stuName };
-            publishStudentMsg(helloPayload);
-            publishStudentMsg({ t: 'req-sync', sid: cid });
+            updateLiveUI();
+          });
 
-            clearInterval(liveState.heartbeatTimer);
-            liveState.heartbeatTimer = setInterval(() => {
-              if (liveState.connected) {
-                publishStudentMsg({ t: 'ping-s', sid: cid, name: stuName, h: liveState.handRaised ? 1 : 0 });
-              }
-            }, 12000);
+          client.on('reconnect', () => { entry.connected = false; updateConnectionDots(); });
+          client.on('offline', () => { entry.connected = false; updateConnectionDots(); });
+          client.on('close', () => { entry.connected = false; updateConnectionDots(); });
+          client.on('error', () => { entry.connected = false; });
 
-            if (firstTime) {
-              closeModal('modal-live');
-              playTone(620, 0.12);
-              showToast('وارد کلاس زنده شدید ✅ تخته آماده است');
+          client.on('message', (topic, rawPayload) => {
+            if (liveState.role === 'teacher' && topic === topicStu(roomCode)) {
+              handleTeacherStudentMessage(entry, rawPayload);
             }
+          });
+        });
+      }
+
+      // پردازش پیام‌های دریافتی دانش‌آموز از معلم
+      function handleStudentBoardMessage(rawPayload) {
+        let msg = null;
+        try { msg = JSON.parse(rawPayload.toString()); } catch (e) { return; }
+        if (!msg || !msg.t) return;
+
+        if (msg.t === 'ack' && msg.sid === liveState.clientId) {
+          liveState.teacherConfirmed = true;
+          if (msg.bg) applyBackgroundTheme(msg.bg, true);
+          updateConnectionDots();
+        } else if (msg.t === 'seg') {
+          liveState.teacherConfirmed = true;
+          if (msg.from && msg.from === liveState.clientId) return;
+          drawStrokeOnCanvas(msg);
+          strokeHistory.push(msg);
+          if (strokeHistory.length > 450) strokeHistory.shift();
+        } else if (msg.t === 'rev') {
+          lastAppliedStudentRev = msg.rev;
+        } else if (msg.t === 'clr') {
+          strokeHistory = [];
+          lastAppliedStudentRev = msg.rev || 0;
+          redrawAllStrokes();
+        } else if (msg.t === 'bg' && msg.bg) {
+          applyBackgroundTheme(msg.bg, true);
+        } else if (msg.t === 'lsr') {
+          showLaserAt(msg.nx || 0, msg.ny || 0, !!msg.a);
+        } else if (msg.t === 'perm' && msg.sid === liveState.clientId) {
+          liveState.canStudentDraw = !!msg.ok;
+          updateLiveUI();
+          playTone(liveState.canStudentDraw ? 780 : 400, 0.1);
+          showToast(liveState.canStudentDraw ? 'معلم به شما اجازه نوشتن داد ✏️' : 'قلم شما قفل شد 🔒');
+        } else if (msg.t === 'sync') {
+          liveState.teacherConfirmed = true;
+          if (msg.bg) applyBackgroundTheme(msg.bg, true);
+          if (msg.rev !== lastAppliedStudentRev && Array.isArray(msg.strokes)) {
+            strokeHistory = msg.strokes;
+            lastAppliedStudentRev = msg.rev;
+            redrawAllStrokes();
           }
+          if (typeof msg.slide === 'string' && msg.slide !== (activeSharedSlideData || '')) {
+            setSharedSlide(msg.slide || null, true);
+          }
+          if (typeof msg.vid === 'string' && msg.vid && msg.vid !== activeSharedVideoUrl) {
+            openSharedStudentVideo(msg.vid);
+          }
+          updateConnectionDots();
+        } else if (msg.t === 'vid' && msg.url) {
+          openSharedStudentVideo(msg.url);
+        } else if (msg.t === 'vid-cls') {
+          activeSharedVideoUrl = null;
+          if (sharedStudentVideoEl && document.body.contains(sharedStudentVideoEl)) {
+            sharedStudentVideoEl.remove();
+            sharedStudentVideoEl = null;
+          }
+          showToast('معلم پنجره ویدیو را بست');
+        } else if (msg.t === 'slide') {
+          setSharedSlide(msg.img || null, true);
+          if (msg.img) showToast('📖 معلم یک تصویر/صفحه کتاب روی تخته گذاشت');
+        } else if (msg.t === 'ping-t') {
+          liveState.teacherConfirmed = true;
+          if (msg.bg && msg.bg !== currentBgTheme) applyBackgroundTheme(msg.bg, true);
+          // اعلام فوری حضور هنگام بازگشت معلم از شاد
+          publishStudentMsg({
+            t: 'ping-s',
+            sid: liveState.clientId,
+            name: liveState.studentName,
+            h: liveState.handRaised ? 1 : 0
+          });
+          if (typeof msg.rev === 'number' && msg.rev > lastAppliedStudentRev) {
+            publishStudentMsg({ t: 'req-sync', sid: liveState.clientId, name: liveState.studentName });
+          }
+          updateConnectionDots();
+        } else if (msg.t === 'end') {
+          setSharedSlide(null, true);
+          activeSharedVideoUrl = null;
+          if (sharedStudentVideoEl && document.body.contains(sharedStudentVideoEl)) {
+            sharedStudentVideoEl.remove();
+            sharedStudentVideoEl = null;
+          }
+          showToast('کلاس توسط معلم پایان یافت 🛑');
+          cleanupLiveSession(false);
+        }
+      }
+
+      // ۲. ورود هوشمند دانش‌آموز: جستجوی هم‌زمان هر ۳ سرور و قفل شدن فقط روی سروری که معلم واقعاً رویش پاسخ می‌دهد!
+      function connectStudentSmart(roomCode, stuName) {
+        if (typeof window.mqtt === 'undefined') {
+          showToast('کتابخانه اتصال ابری هنوز بارگذاری نشده؛ ۲ ثانیه دیگر بزنید');
+          return;
+        }
+        cleanupLiveSession(true);
+
+        const statusEl = document.getElementById('stu-join-status');
+        statusEl.classList.remove('hidden');
+        statusEl.textContent = `⏳ در حال جستجوی کلاس ${toFa(roomCode)} روی سرورهای ابری...`;
+
+        const cid = `rg52_s_${roomCode}_${Math.random().toString(36).slice(2, 8)}`;
+        liveState.clientId = cid;
+        liveState.role = 'student';
+        liveState.roomCode = roomCode;
+        liveState.studentName = stuName;
+        liveState.teacherConfirmed = false;
+        liveState.huntClients = [];
+
+        let lockedWinner = false;
+        let anyBrokerConnected = false;
+        let aliveCandidate = null;
+
+        function lockOntoBroker(winnerObj, confirmedLive) {
+          if (lockedWinner) return;
+          lockedWinner = true;
+          clearTimeout(liveState.huntTimer);
+          clearTimeout(liveState.aliveFallbackTimer);
+          clearInterval(liveState.huntRetryTimer);
+          liveState.huntTimer = null;
+          liveState.aliveFallbackTimer = null;
+          liveState.huntRetryTimer = null;
+
+          // بستن سایر سرورهای موقت بدون ارسال پیغام خروج
+          liveState.huntClients.forEach(item => {
+            if (item !== winnerObj) {
+              try { item.client.end(true); } catch (e) {}
+            }
+          });
+          liveState.huntClients = [];
+
+          liveState.client = winnerObj.client;
+          liveState.stuSrvShort = winnerObj.short;
+          liveState.active = true;
+          liveState.connected = true;
+          liveState.teacherConfirmed = confirmedLive;
+          statusEl.classList.add('hidden');
+          requestKeepAwake();
+
+          // ارسال مجدد حضور و درخواست تخته روی سرور برنده
+          publishStudentMsg({ t: 'hello', sid: cid, name: stuName });
+          publishStudentMsg({ t: 'req-sync', sid: cid, name: stuName });
+
+          clearInterval(liveState.heartbeatTimer);
+          liveState.heartbeatTimer = setInterval(() => {
+            if (liveState.connected) {
+              publishStudentMsg({
+                t: liveState.teacherConfirmed ? 'ping-s' : 'hello',
+                sid: cid,
+                name: stuName,
+                h: liveState.handRaised ? 1 : 0
+              });
+            }
+          }, 5000);
+
           updateLiveUI();
-        });
+          closeModal('modal-live');
+          playTone(620, 0.12);
+          showToast(`به تخته زنده معلم متصل شدید ✅ (${winnerObj.short})`);
+        }
 
-        client.on('reconnect', () => {
-          liveState.connected = false;
-          updateLiveUI();
-        });
+        // تکرار ارسال پیام حضور حین جستجو (در صورت بازگشت معلم از شاد)
+        liveState.huntRetryTimer = setInterval(() => {
+          if (lockedWinner) return;
+          liveState.huntClients.forEach(item => {
+            if (item.client && item.client.connected) {
+              try {
+                item.client.publish(topicStu(roomCode), JSON.stringify({ t: 'hello', sid: cid, name: stuName }), { qos: 0 });
+              } catch (e) {}
+            }
+          });
+        }, 2500);
 
-        client.on('offline', () => {
-          liveState.connected = false;
-          updateLiveUI();
-        });
+        // اگر تا ۲.۸ ثانیه معلم زنده پاسخ نداد ولی نشانگر Retained تازه پیدا شده بود، روی آن قفل کن
+        liveState.aliveFallbackTimer = setTimeout(() => {
+          if (!lockedWinner && aliveCandidate) {
+            lockOntoBroker(aliveCandidate, false);
+          }
+        }, 2800);
 
-        client.on('message', (topic, rawPayload) => {
-          let msg = null;
-          try { msg = JSON.parse(rawPayload.toString()); } catch (e) { return; }
-          if (!msg || !msg.t) return;
+        // اگر پس از ۱۲ ثانیه هیچ تاییدی از معلم نیامد، پیام دقیق و صادقانه بده
+        liveState.huntTimer = setTimeout(() => {
+          clearTimeout(liveState.aliveFallbackTimer);
+          clearInterval(liveState.huntRetryTimer);
+          if (lockedWinner) return;
+          if (aliveCandidate) {
+            lockOntoBroker(aliveCandidate, false);
+            return;
+          }
+          cleanupLiveSession(true);
+          statusEl.classList.remove('hidden');
+          statusEl.textContent = anyBrokerConnected
+            ? `⚠️ کلاس با کد ${toFa(roomCode)} پیدا نشد! مطمئن شوید کد ۴ رقمی درست است و معلم تخته را باز گذاشته است.`
+            : '❌ اینترنت شما به سرور ابری وصل نشد! فیلترشکن را خاموش کنید و حتماً صفحه را با مرورگر Chrome باز کنید.';
+        }, 12000);
 
-          // پیام‌های دریافتی توسط معلم از دانش‌آموزان
-          if (liveState.role === 'teacher' && topic === topicStu(roomCode)) {
-            const sid = msg.sid;
-            if (!sid) return;
-            const now = Date.now();
+        CLOUD_BROKERS.forEach((broker, idx) => {
+          const tempId = `${cid}_${idx}`;
+          const client = window.mqtt.connect(broker.url, {
+            clientId: tempId,
+            clean: true,
+            keepalive: 25,
+            reconnectPeriod: 2500,
+            connectTimeout: 7500
+          });
+          const item = { idx, short: broker.short, client };
+          liveState.huntClients.push(item);
 
-            if (msg.t === 'bye') {
-              const left = liveState.students.get(sid);
-              if (left) {
-                liveState.students.delete(sid);
-                updateLiveUI();
+          client.on('connect', () => {
+            if (lockedWinner && liveState.client !== client) return;
+            anyBrokerConnected = true;
+            if (lockedWinner) {
+              liveState.connected = true;
+              client.subscribe([topicBoard(roomCode), topicMeta(roomCode)], { qos: 0 }, () => {
+                publishStudentMsg({ t: 'hello', sid: cid, name: stuName });
+                publishStudentMsg({ t: 'req-sync', sid: cid, name: stuName });
+              });
+              updateLiveUI();
+              return;
+            }
+            statusEl.textContent = `🔎 متصل به سرور (${broker.short})؛ در انتظار تایید کلاس ${toFa(roomCode)}...`;
+            client.subscribe([topicBoard(roomCode), topicMeta(roomCode)], { qos: 0 }, err => {
+              if (err || lockedWinner) return;
+              try {
+                client.publish(topicStu(roomCode), JSON.stringify({ t: 'hello', sid: cid, name: stuName }), { qos: 0 });
+                client.publish(topicStu(roomCode), JSON.stringify({ t: 'req-sync', sid: cid, name: stuName }), { qos: 0 });
+              } catch (e) {}
+            });
+          });
+
+          client.on('reconnect', () => {
+            if (lockedWinner && liveState.client === client) { liveState.connected = false; updateLiveUI(); }
+          });
+          client.on('offline', () => {
+            if (lockedWinner && liveState.client === client) { liveState.connected = false; updateLiveUI(); }
+          });
+
+          client.on('message', (topic, rawPayload) => {
+            if (lockedWinner) {
+              if (liveState.client === client && topic === topicBoard(roomCode)) {
+                handleStudentBoardMessage(rawPayload);
+              }
+              return;
+            }
+            let msg = null;
+            try { msg = JSON.parse(rawPayload.toString()); } catch (e) { return; }
+            if (!msg || !msg.t) return;
+
+            if (topic === topicMeta(roomCode) && msg.t === 'alive') {
+              // فقط اگر نشانگر معلم تازه باشد (کمتر از ۱ ساعت گذشته) ذخیره کن
+              if (!msg.ts || Math.abs(Date.now() - msg.ts) < 3600000) {
+                aliveCandidate = item;
               }
               return;
             }
 
-            let stu = liveState.students.get(sid);
-            if (!stu && (msg.t === 'hello' || msg.t === 'ping-s' || msg.t === 'req-sync')) {
-              const joinedAt = toFa(new Date().toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' }));
-              stu = {
-                name: (msg.name || 'دانش‌آموز').slice(0, 32),
-                joinedAt,
-                lastSeen: now,
-                canDraw: false,
-                handRaised: !!msg.h,
-                feedback: ''
-              };
-              liveState.students.set(sid, stu);
-              if (!liveState.attendanceLog.some(x => x.sid === sid)) {
-                liveState.attendanceLog.push({ sid, name: stu.name, time: joinedAt });
-              }
-              if (msg.t === 'hello') {
-                playTone(580, 0.08);
-                showToast(`${stu.name} وارد کلاس شد 👋`);
-              }
-              updateLiveUI();
+            if (topic === topicBoard(roomCode) && (msg.t === 'ack' || msg.t === 'sync' || msg.t === 'ping-t' || msg.t === 'seg')) {
+              clearTimeout(liveState.aliveFallbackTimer);
+              lockOntoBroker(item, true);
+              handleStudentBoardMessage(rawPayload);
             }
-
-            if (stu) {
-              stu.lastSeen = now;
-              if (msg.name) stu.name = String(msg.name).slice(0, 32);
-            }
-
-            if (msg.t === 'req-sync' || msg.t === 'hello') {
-              sendFullBoardSync(false);
-            } else if (msg.t === 'hand' && stu) {
-              stu.handRaised = !!msg.r;
-              if (stu.handRaised) { playTone(760, 0.12); showToast(`✋ ${stu.name} دستش را بلند کرد!`); }
-              renderStudentsList();
-            } else if (msg.t === 'fb' && stu) {
-              stu.feedback = msg.ico || '';
-              showToast(`${stu.name}: ${msg.ico === '👍' ? 'متوجه شدم 👍' : 'توضیح دوباره ❓'}`);
-              renderStudentsList();
-            } else if (msg.t === 'draw-stu' && stu && stu.canDraw && msg.seg) {
-              drawStrokeOnCanvas(msg.seg);
-              strokeHistory.push(msg.seg);
-              boardRev++;
-              publishBoardMsg(msg.seg);
-            }
-          }
-
-          // پیام‌های دریافتی توسط دانش‌آموز از معلم
-          if (liveState.role === 'student' && topic === topicBoard(roomCode)) {
-            if (msg.t === 'seg') {
-              drawStrokeOnCanvas(msg);
-              strokeHistory.push(msg);
-              if (strokeHistory.length > 450) strokeHistory.shift();
-            } else if (msg.t === 'rev') {
-              lastAppliedStudentRev = msg.rev;
-            } else if (msg.t === 'clr') {
-              strokeHistory = [];
-              lastAppliedStudentRev = msg.rev || 0;
-              redrawAllStrokes();
-            } else if (msg.t === 'bg' && msg.bg) {
-              applyBackgroundTheme(msg.bg, true);
-            } else if (msg.t === 'lsr') {
-              showLaserAt(msg.nx || 0, msg.ny || 0, !!msg.a);
-            } else if (msg.t === 'perm' && msg.sid === liveState.clientId) {
-              liveState.canStudentDraw = !!msg.ok;
-              updateLiveUI();
-              playTone(liveState.canStudentDraw ? 780 : 400, 0.1);
-              showToast(liveState.canStudentDraw ? 'معلم به شما اجازه نوشتن داد ✏️' : 'قلم شما قفل شد 🔒');
-            } else if (msg.t === 'sync') {
-              if (msg.bg) applyBackgroundTheme(msg.bg, true);
-              if (msg.rev !== lastAppliedStudentRev && Array.isArray(msg.strokes)) {
-                strokeHistory = msg.strokes;
-                lastAppliedStudentRev = msg.rev;
-                redrawAllStrokes();
-              }
-              if (typeof msg.slide === 'string' && msg.slide !== (activeSharedSlideData || '')) {
-                setSharedSlide(msg.slide || null, true);
-              }
-              if (typeof msg.vid === 'string' && msg.vid && msg.vid !== activeSharedVideoUrl) {
-                openSharedStudentVideo(msg.vid);
-              }
-            } else if (msg.t === 'vid' && msg.url) {
-              openSharedStudentVideo(msg.url);
-            } else if (msg.t === 'vid-cls') {
-              activeSharedVideoUrl = null;
-              if (sharedStudentVideoEl && document.body.contains(sharedStudentVideoEl)) {
-                sharedStudentVideoEl.remove();
-                sharedStudentVideoEl = null;
-              }
-              showToast('معلم پنجره ویدیو را بست');
-            } else if (msg.t === 'slide') {
-              setSharedSlide(msg.img || null, true);
-              if (msg.img) showToast('📖 معلم یک تصویر/صفحه کتاب روی تخته گذاشت');
-            } else if (msg.t === 'ping-t') {
-              if (msg.bg && msg.bg !== currentBgTheme) applyBackgroundTheme(msg.bg, true);
-              if (typeof msg.rev === 'number' && msg.rev > lastAppliedStudentRev) {
-                publishStudentMsg({ t: 'req-sync', sid: liveState.clientId, name: liveState.studentName });
-              }
-            } else if (msg.t === 'end') {
-              setSharedSlide(null, true);
-              activeSharedVideoUrl = null;
-              if (sharedStudentVideoEl && document.body.contains(sharedStudentVideoEl)) {
-                sharedStudentVideoEl.remove();
-                sharedStudentVideoEl = null;
-              }
-              showToast('کلاس توسط معلم پایان یافت 🛑');
-              cleanupLiveSession(false);
-            }
-          }
+          });
         });
       }
 
       // بازیابی فوری اتصال هنگام برگشت از برنامه شاد به کروم!
       document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible' && liveState.active && liveState.client) {
+        if (document.visibilityState === 'visible' && liveState.active) {
           requestKeepAwake();
-          if (!liveState.client.connected) {
-            try { liveState.client.reconnect(); } catch (e) {}
-          } else if (liveState.role === 'teacher') {
+          if (liveState.role === 'teacher') {
+            liveState.clients.forEach(entry => {
+              if (entry.client && !entry.client.connected) {
+                try { entry.client.reconnect(); } catch (e) {}
+              }
+            });
+            publishTeacherAliveBeacon();
             publishBoardMsg({ t: 'ping-t', rev: boardRev, bg: currentBgTheme });
-          } else if (liveState.role === 'student') {
-            publishStudentMsg({ t: 'req-sync', sid: liveState.clientId, name: liveState.studentName });
+          } else if (liveState.role === 'student' && liveState.client) {
+            if (!liveState.client.connected) {
+              try { liveState.client.reconnect(); } catch (e) {}
+            } else {
+              publishStudentMsg({ t: 'hello', sid: liveState.clientId, name: liveState.studentName });
+              publishStudentMsg({ t: 'req-sync', sid: liveState.clientId, name: liveState.studentName });
+            }
           }
         }
       });
@@ -2543,15 +2781,34 @@
       function cleanupLiveSession(silent = false) {
         clearInterval(liveState.heartbeatTimer);
         clearInterval(liveState.cleanupTimer);
+        clearInterval(liveState.huntRetryTimer);
+        clearTimeout(liveState.huntTimer);
+        clearTimeout(liveState.aliveFallbackTimer);
         liveState.heartbeatTimer = null;
         liveState.cleanupTimer = null;
+        liveState.huntRetryTimer = null;
+        liveState.huntTimer = null;
+        liveState.aliveFallbackTimer = null;
+
+        liveState.clients.forEach(entry => {
+          try { if (entry.client) entry.client.end(true); } catch (e) {}
+        });
+        liveState.clients = [];
+
+        liveState.huntClients.forEach(item => {
+          try { if (item.client) item.client.end(true); } catch (e) {}
+        });
+        liveState.huntClients = [];
+
         if (liveState.client) {
           try { liveState.client.end(true); } catch (e) {}
           liveState.client = null;
         }
         liveState.students.clear();
+        liveState.seenMsgIds.clear();
         liveState.active = false;
         liveState.connected = false;
+        liveState.teacherConfirmed = false;
         liveState.role = null;
         liveState.canStudentDraw = false;
         if (!silent) updateLiveUI();
@@ -2560,9 +2817,8 @@
       // دکمه‌های راه‌اندازی و مدیریت کلاس
       document.getElementById('btn-start-teacher-class').addEventListener('click', () => {
         const code = String(Math.floor(1000 + Math.random() * 9000));
-        const srvIdx = parseInt(document.getElementById('teacher-broker-select').value, 10) || 0;
         liveState.attendanceLog = [];
-        connectCloudMQTT('teacher', code, srvIdx);
+        startMultiCloudTeacher(code);
       });
 
       document.getElementById('btn-join-student-class').addEventListener('click', () => {
@@ -2573,8 +2829,7 @@
           .replace(/[^0-9]/g, '');
         if (rawCode.length < 4) { showToast('کد ۴ رقمی کلاس را کامل وارد کنید'); return; }
         try { localStorage.setItem('rg_stu_name', stuName); } catch (e) {}
-        const urlSrv = parseInt(new URLSearchParams(window.location.search).get('srv') || '0', 10) || 0;
-        connectCloudMQTT('student', rawCode, urlSrv, stuName);
+        connectStudentSmart(rawCode, stuName);
       });
 
       document.getElementById('quick-open-panel').addEventListener('click', () => openModal('modal-live'));
@@ -2589,8 +2844,9 @@
 
       function buildInviteUrl() {
         const base = window.location.origin + window.location.pathname;
+        // افزودن v=52 باعث می‌شود مرورگر گوشی دانش‌آموزان هرگز نسخه کش‌شده قدیمی را باز نکند
         return window.location.protocol.startsWith('http')
-          ? `${base}?room=${liveState.roomCode}&srv=${liveState.srvIdx}`
+          ? `${base}?room=${liveState.roomCode}&v=52`
           : `کد کلاس: ${liveState.roomCode}`;
       }
 
@@ -2624,12 +2880,17 @@
 
       document.getElementById('btn-end-teacher-class').addEventListener('click', () => {
         publishBoardMsg({ t: 'end' });
-        try { sessionStorage.removeItem('rg_v5_teacher'); } catch (e) {}
+        liveState.clients.forEach(entry => {
+          if (entry.client && entry.connected) {
+            try { entry.client.publish(topicMeta(liveState.roomCode), '', { qos: 0, retain: true }); } catch (e) {}
+          }
+        });
+        try { sessionStorage.removeItem('rg_v52_teacher'); } catch (e) {}
         setTimeout(() => {
           cleanupLiveSession(false);
           closeModal('modal-live');
           showToast('کلاس آنلاین پایان یافت 🛑');
-        }, 120);
+        }, 150);
       });
 
       document.getElementById('btn-leave-student-class').addEventListener('click', () => {
@@ -2643,17 +2904,20 @@
 
       document.getElementById('btn-stu-req-sync').addEventListener('click', () => {
         lastAppliedStudentRev = -1;
+        publishStudentMsg({ t: 'hello', sid: liveState.clientId, name: liveState.studentName });
         publishStudentMsg({ t: 'req-sync', sid: liveState.clientId, name: liveState.studentName });
         showToast('درخواست دریافت مجدد تخته ارسال شد 🔄');
       });
 
       function toggleStuHand() {
         liveState.handRaised = !liveState.handRaised;
-        publishStudentMsg({ t: 'hand', sid: liveState.clientId, name: liveState.studentName, r: liveState.handRaised ? 1 : 0 });
+        const mid = 'h_' + Math.random().toString(36).slice(2, 9);
+        publishStudentMsg({ t: 'hand', mid, sid: liveState.clientId, name: liveState.studentName, r: liveState.handRaised ? 1 : 0 });
         showToast(liveState.handRaised ? 'دست شما بلند شد ✋' : 'دست شما پایین آمد');
       }
       function sendStuFb(ico) {
-        publishStudentMsg({ t: 'fb', sid: liveState.clientId, name: liveState.studentName, ico });
+        const mid = 'f_' + Math.random().toString(36).slice(2, 9);
+        publishStudentMsg({ t: 'fb', mid, sid: liveState.clientId, name: liveState.studentName, ico });
         showToast(ico === '👍' ? 'پیام «متوجه شدم» ارسال شد 👍' : 'درخواست توضیح دوباره ارسال شد ❓');
       }
 
@@ -2685,12 +2949,12 @@
           showToast('اسمتان را بنویسید و دکمه سبز ورود را بزنید 🚪');
         } else {
           // بررسی امکان ادامه کلاس قبلی معلم اگر کمتر از ۲ ساعت گذشته باشد
-          const prev = JSON.parse(sessionStorage.getItem('rg_v5_teacher') || 'null');
+          const prev = JSON.parse(sessionStorage.getItem('rg_v52_teacher') || 'null');
           if (prev && prev.code && (Date.now() - prev.ts < 7200000)) {
             document.getElementById('resume-code-lbl').textContent = prev.code;
             document.getElementById('resume-teacher-box').classList.remove('hidden');
             document.getElementById('btn-resume-teacher').onclick = () => {
-              connectCloudMQTT('teacher', prev.code, prev.srv || 0);
+              startMultiCloudTeacher(prev.code);
             };
           }
         }
